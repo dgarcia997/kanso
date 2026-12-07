@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kansō</title>
+<meta name="description" content="Tu diario de anime: valora, marca lo que has visto y lo que tienes pendiente.">
+<meta name="theme-color" content="#14112b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kansō">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: íntimo y nocturno, como un cuaderno de anime a las 2 de la madrugada.
+   IDEA: una estantería de pósters con tus notas pegadas encima.
+   PICTURE: la cuadrícula de portadas es la protagonista.
+   COLOUR+TYPE: índigo profundo, coral de acento, oro para estrellas; M PLUS 1p.
+   LAYOUT: barra superior con buscador, cuadrícula, barra de pestañas inferior estilo iOS. */
+:root{--bg:#14112b;--bg2:#1e1a3d;--bg3:#2a2550;--ink:#f3f0ff;--mute:#a59fc9;--acc:#ff6b5b;--gold:#ffc94d;--watch:#4fd1a5;--plan:#7aa8ff;
+--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS 1p",-apple-system,system-ui,sans-serif;overscroll-behavior-y:none}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* cabecera */
+header{position:sticky;top:0;z-index:5;padding:calc(var(--st) + 12px) 16px 10px;background:linear-gradient(var(--bg) 75%,#14112b00)}
+.brand{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.brand h1{font-size:30px;letter-spacing:-.5px}.brand h1 i{font-style:normal;color:var(--acc)}
+.brand span{color:var(--mute);font-size:13px}
+.search{display:flex;gap:8px}
+.search input{flex:1;height:44px;border-radius:12px;border:1px solid var(--bg3);background:var(--bg2);padding:0 14px;font-size:16px}
+.search select{height:44px;border-radius:12px;border:1px solid var(--bg3);background:var(--bg2);padding:0 8px;max-width:38%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;background:var(--bg2);color:var(--mute);font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);font-weight:800}
+
+main{padding:4px 16px calc(var(--sb) + 90px)}
+.view{display:none}.view.on{display:block}
+
+/* cuadrícula de pósters */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}
+.card{position:relative;text-align:left;padding:0}
+.poster{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--bg3);box-shadow:0 6px 16px #0007}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster .dot{position:absolute;top:6px;right:6px;width:12px;height:12px;border-radius:50%;border:2px solid #0008}
+.card .t{font-size:13px;line-height:1.25;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .m{font-size:12px;color:var(--mute)}
+.card .r{font-size:12px;color:var(--gold);letter-spacing:1px}
+.s-visto{background:var(--acc)}.s-viendo{background:var(--watch)}.s-pendiente{background:var(--plan)}
+.more{display:block;margin:22px auto 0;height:44px;padding:0 22px;border-radius:22px;background:var(--bg2);color:var(--mute)}
+.msg{color:var(--mute);text-align:center;padding:40px 10px}
+.skel .poster{animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.45}}
+
+/* barra de pestañas */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#1e1a3dee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bg3);padding-bottom:var(--sb)}
+nav.tabs button{flex:1;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--mute)}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>Kans<i>ō</i></h1><span>tu diario de anime</span></div>
+  <div id="hdrBrowse">
+    <div class="search">
+      <input id="q" type="search" placeholder="Buscar anime…" autocomplete="off" enterkeyhint="search">
+      <select id="genre" aria-label="Género"><option value="">Todos</option></select>
+    </div>
+    <div class="chips" id="sorts"></div>
+  </div>
+  <div id="hdrLists" hidden>
+    <div class="chips" id="listTabs"></div>
+    <div class="chips" id="listSort"></div>
+  </div>
+</header>
+
+<main>
+  <section class="view on" id="v-browse">
+    <div class="grid" id="results"></div>
+    <div id="bstate"></div>
+    <button class="more" id="more" hidden>Cargar más</button>
+  </section>
+
+  <section class="view" id="v-lists">
+    <div class="grid" id="mylist"></div>
+    <div id="lstate"></div>
+  </section>
+
+  <section class="view" id="v-profile">
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 22px}
+.stat{background:var(--bg2);border-radius:14px;padding:14px 10px;text-align:center}
+.stat b{display:block;font-size:clamp(24px,7vw,34px);font-weight:800;line-height:1.1}
+.stat span{font-size:12px;color:var(--mute)}
+.box{background:var(--bg2);border-radius:16px;padding:16px;margin-bottom:16px}
+.box h2{font-size:18px;margin-bottom:12px}
+.hist{display:flex;align-items:flex-end;gap:4px;height:110px}
+.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.hist i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
+.hist small{font-size:10px;color:var(--mute);margin-top:4px}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bars .row i{display:block;height:10px;border-radius:5px;background:var(--acc)}
+.bars .row span:last-child{text-align:right;color:var(--mute)}
+.recent{list-style:none;margin:0;padding:0}
+.recent li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bg3)}
+.recent li:last-child{border:0}
+.recent img{width:40px;height:60px;object-fit:cover;border-radius:4px;background:var(--bg3);flex:none}
+.recent .d{font-size:12px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{height:44px;padding:0 16px;border-radius:12px;background:var(--bg3);font-size:15px}
+.btn.pri{background:var(--acc);color:#fff;font-weight:800}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+#backupTxt{width:100%;min-height:90px;margin-top:10px;border-radius:10px;border:1px solid var(--bg3);background:var(--bg);padding:10px;font-size:13px}
+</style>
+    <div class="stats" id="stats"></div>
+    <div class="box"><h2>Tus notas</h2><div class="hist" id="hist"></div></div>
+    <div class="box"><h2>Géneros que más ves</h2><div class="bars" id="genres"></div></div>
+    <div class="box"><h2>Diario</h2><ul class="recent" id="recent"></ul></div>
+    <div class="box"><h2>Copia de seguridad</h2>
+      <div class="btns">
+        <button class="btn pri" id="exp">Exportar</button>
+        <button class="btn" id="impBtn">Importar</button>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+      </div>
+      <textarea id="backupTxt" hidden placeholder="Pega aquí una copia de seguridad y pulsa Importar"></textarea>
+      <p class="note">Tus datos viven solo en este móvil. Exporta de vez en cuando para no perderlos si borras la app o cambias de teléfono.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ficha de un anime -->
+<style>
+.sheet{position:fixed;inset:0;z-index:10;display:none}
+.sheet.on{display:block}
+.sheet .bd{position:absolute;inset:0;background:#0009}
+.sheet .pn{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:0 0 calc(var(--sb) + 24px);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.hero{position:relative;height:150px;background:var(--bg3) center/cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(#14112b33,var(--bg))}
+.close{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;background:#000a;font-size:22px}
+.top{display:flex;gap:14px;padding:0 16px;margin-top:-70px;position:relative;z-index:1}
+.top img{width:100px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;box-shadow:0 8px 20px #000a;flex:none;background:var(--bg3)}
+.top h2{font-size:22px;margin-top:62px;text-wrap:balance}
+.top .alt{font-size:13px;color:var(--mute);margin-top:4px}
+.meta{padding:12px 16px 0;color:var(--mute);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
+.tags span{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--bg2);color:var(--mute)}
+.act{margin:16px;background:var(--bg2);border-radius:16px;padding:14px}
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.status button{height:52px;border-radius:12px;background:var(--bg3);font-size:14px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.status button b{font-size:18px}
+.status .on.visto{background:var(--acc);color:#fff}.status .on.viendo{background:var(--watch);color:#0b2b20}.status .on.pendiente{background:var(--plan);color:#0c1a3a}
+.rate{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.stars{display:flex;gap:2px;touch-action:none}
+.stars svg{width:40px;height:40px}
+.rate .val{font-size:14px;color:var(--mute);min-width:5em;text-align:right}
+.field{margin-top:14px}
+.field label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.field input,.field textarea{width:100%;border-radius:10px;border:1px solid var(--bg3);background:var(--bg);padding:10px;font-size:16px}
+.field textarea{min-height:80px;resize:vertical}
+.fav{margin-top:12px;height:44px;width:100%;border-radius:12px;background:var(--bg3);color:var(--mute)}
+.fav.on{color:var(--acc);font-weight:800}
+.desc{padding:0 16px;font-size:15px;color:#d8d3f0;white-space:pre-line}
+.ext{display:block;padding:14px 16px 0;color:var(--mute);font-size:13px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="bd" id="bd"></div>
+  <div class="pn" id="pn"></div>
+</div>
+
+<nav class="tabs">
+  <button class="on" data-v="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Explorar</button>
+  <button data-v="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="6" height="18" rx="1"/><rect x="14" y="3" width="6" height="18" rx="1"/></svg>Mis listas</button>
+  <button data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Perfil</button>
+</nav>
+
+<script>
+{
+const API='https://graphql.anilist.co', KEY='kanso.v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ST={visto:'Visto',viendo:'Viendo',pendiente:'Pendiente'};
+const FMT={TV:'Serie',TV_SHORT:'Serie corta',MOVIE:'Película',OVA:'OVA',ONA:'ONA',SPECIAL:'Especial',MUSIC:'Musical'};
+const GEN={Action:'Acción',Adventure:'Aventura',Comedy:'Comedia',Drama:'Drama',Ecchi:'Ecchi',Fantasy:'Fantasía',Horror:'Terror','Mahou Shoujo':'Mahō shōjo',Mecha:'Mecha',Music:'Música',Mystery:'Misterio',Psychological:'Psicológico',Romance:'Romance','Sci-Fi':'Ciencia ficción','Slice of Life':'Recuentos de la vida',Sports:'Deportes',Supernatural:'Sobrenatural',Thriller:'Thriller'};
+const SEASON={WINTER:'Invierno',SPRING:'Primavera',SUMMER:'Verano',FALL:'Otoño'};
+
+/* ---------- almacenamiento ---------- */
+let db={};
+try{db=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){db={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const snap=m=>({id:m.id,title:m.title?.english||m.title?.romaji||'',romaji:m.title?.romaji||'',cover:m.coverImage?.large||'',year:m.startDate?.year||m.seasonYear||'',format:m.format||'',episodes:m.episodes||0,genres:m.genres||[]});
+function upd(m,patch){
+  const cur=db[m.id]||{...snap(m)};
+  Object.assign(cur,snap(m),{...cur,...patch},{updated:Date.now()});
+  if(!cur.status&&!cur.rating&&!cur.review&&!cur.fav) delete db[m.id]; else db[m.id]=cur;
+  save();
+}
+const stars=r=>r?'★'.repeat(Math.floor(r/2))+(r%2?'½':''):'';
+
+/* ---------- AniList ---------- */
+async function gql(query,variables){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.errors) throw new Error(r.status===429?'Demasiadas peticiones, espera un momento.':'No se pudo conectar con el catálogo.');
+  return j.data;
+}
+const FIELDS='id title{romaji english} coverImage{large} startDate{year} seasonYear format episodes genres averageScore';
+const Q_LIST=`query($page:Int,$search:String,$sort:[MediaSort],$genre:String,$status:MediaStatus,$notYet:MediaStatus){Page(page:$page,perPage:30){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,search:$search,sort:$sort,genre:$genre,status:$status,status_not:$notYet){${FIELDS}}}}`;
+const Q_ONE=`query($id:Int){Media(id:$id){${FIELDS} title{native} bannerImage description season episodes duration status studios(isMain:true){nodes{name}} siteUrl}}`;
+
+/* ---------- explorar ---------- */
+const SORTS=[
+  {k:'pop',l:'Populares',v:{sort:['POPULARITY_DESC']}},
+  {k:'trend',l:'Tendencia',v:{sort:['TRENDING_DESC']}},
+  {k:'air',l:'En emisión',v:{sort:['POPULARITY_DESC'],status:'RELEASING'}},
+  {k:'top',l:'Mejor valorados',v:{sort:['SCORE_DESC']}},
+  {k:'new',l:'Recientes',v:{sort:['START_DATE_DESC'],notYet:'NOT_YET_RELEASED'}},
+  {k:'soon',l:'Próximamente',v:{sort:['POPULARITY_DESC'],status:'NOT_YET_RELEASED'}}
+];
+let B={sort:'pop',q:'',genre:'',page:1,items:[],next:false,busy:false,seq:0};
+$('#genre').innerHTML+=Object.entries(GEN).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
+function drawSorts(){$('#sorts').innerHTML=SORTS.map(s=>`<button class="chip ${s.k===B.sort?'on':''}" data-s="${s.k}">${s.l}</button>`).join('')}
+
+function cardHTML(m){
+  const u=db[m.id], s=snap(m);
+  return `<button class="card" data-id="${esc(m.id)}">
+    <div class="poster">${s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="">`:''}${u?.status?`<i class="dot s-${esc(u.status)}"></i>`:''}</div>
+    <div class="t">${esc(s.title)}</div>
+    ${u?.rating?`<div class="r">${stars(u.rating)}</div>`:`<div class="m">${esc([s.year,FMT[s.format]].filter(Boolean).join(' · '))}</div>`}
+  </button>`;
+}
+const skel=n=>Array.from({length:n},()=>'<div class="card skel"><div class="poster"></div></div>').join('');
+
+async function load(reset){
+  if(reset){B.page=1;B.items=[];window.scrollTo(0,0)}
+  const my=++B.seq; B.busy=true;
+  $('#bstate').innerHTML=''; $('#more').hidden=true;
+  if(reset) $('#results').innerHTML=skel(12);
+  const s=SORTS.find(x=>x.k===B.sort).v;
+  const v={page:B.page,...s};
+  if(B.q){v.search=B.q;v.sort=['SEARCH_MATCH']}
+  if(B.genre) v.genre=B.genre;
+  try{
+    const d=await gql(Q_LIST,v); if(my!==B.seq) return;
+    B.items=B.items.concat(d.Page.media); B.next=d.Page.pageInfo.hasNextPage;
+    $('#results').innerHTML=B.items.map(cardHTML).join('');
+    if(!B.items.length) $('#bstate').innerHTML='<p class="msg">No hay resultados.</p>';
+    $('#more').hidden=!B.next;
+  }catch(e){
+    if(my!==B.seq) return;
+    if(reset) $('#results').innerHTML='';
+    $('#bstate').innerHTML=`<p class="msg">${esc(navigator.onLine?e.message:'Sin conexión. Tus listas siguen disponibles en «Mis listas».')}<br><button class="more" id="retry">Reintentar</button></p>`;
+  }finally{if(my===B.seq)B.busy=false}
+}
+let tq; $('#q').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{B.q=e.target.value.trim();load(true)},450)});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('#genre').addEventListener('change',e=>{B.genre=e.target.value;load(true)});
+$('#sorts').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;B.sort=b.dataset.s;drawSorts();load(true)});
+$('#more').addEventListener('click',()=>{if(!B.busy){B.page++;load(false)}});
+$('#bstate').addEventListener('click',e=>{if(e.target.id==='retry')load(!B.items.length)});
+const io=new IntersectionObserver(es=>{if(es[0].isIntersecting&&B.next&&!B.busy&&$('#v-browse').classList.contains('on')){B.page++;load(false)}},{rootMargin:'600px'});
+io.observe($('#more'));
+
+/* ---------- mis listas ---------- */
+let L={tab:'visto',sort:'fecha'};
+const LT=[['visto','Vistos'],['viendo','Viendo'],['pendiente','Pendientes'],['fav','Favoritos'],['all','Todo']];
+const LS=[['fecha','Recientes'],['nota','Nota'],['titulo','Título'],['anio','Año']];
+function drawLists(){
+  const all=Object.values(db);
+  const cnt=k=>k==='all'?all.length:k==='fav'?all.filter(x=>x.fav).length:all.filter(x=>x.status===k).length;
+  $('#listTabs').innerHTML=LT.map(([k,l])=>`<button class="chip ${k===L.tab?'on':''}" data-t="${k}">${l} · ${cnt(k)}</button>`).join('');
+  $('#listSort').innerHTML=LS.map(([k,l])=>`<button class="chip ${k===L.sort?'on':''}" data-o="${k}">${l}</button>`).join('');
+  let a=L.tab==='all'?all:L.tab==='fav'?all.filter(x=>x.fav):all.filter(x=>x.status===L.tab);
+  const f={fecha:(x,y)=>(y.date||'').localeCompare(x.date||'')||y.updated-x.updated,nota:(x,y)=>(y.rating||0)-(x.rating||0),titulo:(x,y)=>x.title.localeCompare(y.title),anio:(x,y)=>(y.year||0)-(x.year||0)}[L.sort];
+  a.sort(f);
+  $('#mylist').innerHTML=a.map(x=>cardHTML({id:x.id,title:{english:x.title,romaji:x.romaji},coverImage:{large:x.cover},startDate:{year:x.year},format:x.format,episodes:x.episodes,genres:x.genres})).join('');
+  $('#lstate').innerHTML=a.length?'':`<p class="msg">Aún no hay nada aquí.<br>Ve a Explorar, abre un anime y márcalo.</p>`;
+}
+$('#listTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){L.tab=b.dataset.t;drawLists()}});
+$('#listSort').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){L.sort=b.dataset.o;drawLists()}});
+
+/* ---------- perfil ---------- */
+function drawProfile(){
+  const all=Object.values(db), seen=all.filter(x=>x.status==='visto'), rated=all.filter(x=>x.rating);
+  const avg=rated.length?(rated.reduce((s,x)=>s+x.rating,0)/rated.length/2).toFixed(1).replace('.',','):'–';
+  const eps=seen.reduce((s,x)=>s+(x.episodes||0),0);
+  const year=String(new Date().getFullYear()), thisYear=seen.filter(x=>(x.date||'').startsWith(year)).length;
+  $('#stats').innerHTML=[[seen.length,'vistos'],[thisYear,'este año'],[all.filter(x=>x.status==='pendiente').length,'pendientes'],[eps,'episodios'],[avg,'nota media'],[all.filter(x=>x.fav).length,'favoritos']]
+    .map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${l}</span></div>`).join('');
+  const h=Array(10).fill(0); rated.forEach(x=>h[x.rating-1]++); const mx=Math.max(1,...h);
+  $('#hist').innerHTML=h.map((n,i)=>`<div><i style="height:${n/mx*100}%" title="${n}"></i><small>${(i+1)%2?'':(i+1)/2+'★'}</small></div>`).join('');
+  const g={}; seen.forEach(x=>(x.genres||[]).forEach(k=>g[k]=(g[k]||0)+1));
+  const gs=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,6), gm=gs[0]?.[1]||1;
+  $('#genres').innerHTML=gs.length?gs.map(([k,n])=>`<div class="row"><span>${esc(GEN[k]||k)}</span><i style="width:${n/gm*100}%"></i><span>${n}</span></div>`).join(''):'<p class="note">Marca animes como vistos para ver tus géneros.</p>';
+  const rec=seen.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  $('#recent').innerHTML=rec.length?rec.map(x=>`<li data-id="${esc(x.id)}"><img src="${esc(x.cover)}" alt="" loading="lazy"><div><div>${esc(x.title)}</div><div class="d">${esc(new Date(x.date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}))} ${x.rating?'· <span style="color:var(--gold)">'+stars(x.rating)+'</span>':''}</div></div></li>`).join(''):'<li class="note">Cuando termines un anime aparecerá aquí con su fecha.</li>';
+}
+$('#recent').addEventListener('click',e=>{const li=e.target.closest('[data-id]');if(li)openSheet(+li.dataset.id)});
+
+/* copia de seguridad */
+$('#exp').addEventListener('click',async()=>{
+  const txt=JSON.stringify({app:'kanso',v:1,exported:today(),data:db});
+  const file=new File([txt],`kanso-${today()}.json`,{type:'application/json'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Kansō'});return} }catch(e){if(e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}catch(e){}
+  const t=$('#backupTxt');t.hidden=false;t.value=txt;t.select();
+});
+$('#impBtn').addEventListener('click',()=>{const t=$('#backupTxt');if(!t.hidden&&t.value.trim()&&!t.readOnly){doImport(t.value);return}$('#impFile').click()});
+$('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)doImport(await f.text());e.target.value=''});
+function doImport(txt){
+  try{const j=JSON.parse(txt), d=j.data||j; let n=0;
+    for(const [id,x] of Object.entries(d)){ if(x&&x.id){const cur=db[id]; if(!cur||(x.updated||0)>=(cur.updated||0)){db[id]=x;n++}} }
+    save(); refresh(); toast(`Importados ${n} animes`);
+  }catch(e){toast('Ese archivo no es una copia válida')}
+}
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:#f3f0ff;color:#14112b;padding:10px 18px;border-radius:20px;z-index:20;font-weight:800;font-size:14px';document.body.append(d);setTimeout(()=>d.remove(),2200)}
+
+/* ---------- ficha ---------- */
+let cur=null;
+const STAR=(fill)=>`<svg viewBox="0 0 24 24"><defs><linearGradient id="h${fill}"><stop offset="50%" stop-color="var(--gold)"/><stop offset="50%" stop-color="var(--bg3)"/></linearGradient></defs><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="${fill==='f'?'var(--gold)':fill==='h'?'url(#hh)':'var(--bg3)'}"/></svg>`;
+function starRow(r){let s='';for(let i=1;i<=5;i++)s+=STAR(r>=i*2?'f':r===i*2-1?'h':'e');return s}
+
+function sheetHTML(m){
+  const u=db[m.id]||{}, s=snap(m);
+  const studio=m.studios?.nodes?.[0]?.name;
+  const meta=[s.year,FMT[s.format],m.episodes?m.episodes+' ep.':'',m.duration?m.duration+' min':'',studio,m.season?SEASON[m.season]:'',m.averageScore?'AniList '+m.averageScore+'%':''].filter(Boolean).join(' · ');
+  const desc=(m.description||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  return `<div class="hero" style="background-image:url('${esc(m.bannerImage||s.cover)}')"><button class="close" data-x aria-label="Cerrar">×</button></div>
+  <div class="top"><img src="${esc(s.cover)}" alt=""><div><h2>${esc(s.title)}</h2>${m.title?.native||s.romaji!==s.title?`<div class="alt">${esc(s.romaji!==s.title?s.romaji:'')} ${esc(m.title?.native||'')}</div>`:''}</div></div>
+  <div class="meta">${esc(meta)}</div>
+  <div class="tags">${s.genres.map(g=>`<span>${esc(GEN[g]||g)}</span>`).join('')}</div>
+  <div class="act">
+    <div class="status">${Object.entries(ST).map(([k,l])=>`<button class="${k} ${u.status===k?'on':''}" data-st="${k}"><b>${k==='visto'?'✓':k==='viendo'?'▶':'＋'}</b>${l}</button>`).join('')}</div>
+    <div class="rate"><div class="stars" id="stars" aria-label="Valoración">${starRow(u.rating||0)}</div><div class="val" id="rv">${u.rating?(u.rating/2).toString().replace('.',',')+' / 5':'Sin nota'}</div></div>
+    <button class="fav ${u.fav?'on':''}" data-fav>${u.fav?'♥ En favoritos':'♡ Añadir a favoritos'}</button>
+    ${u.status==='visto'?`<div class="field"><label for="fd">Terminado el</label><input type="date" id="fd" value="${esc(u.date||'')}" max="${today()}"></div>`:''}
+    <div class="field"><label for="rv2">Tu reseña</label><textarea id="rv2" placeholder="¿Qué te ha parecido?">${esc(u.review||'')}</textarea></div>
+  </div>
+  <div class="desc">${desc?esc(desc):m._loading?'Cargando sinopsis…':''}</div>
+  ${m.siteUrl?`<a class="ext" href="${esc(m.siteUrl)}" target="_blank" rel="noopener">Ver en AniList ↗</a>`:''}`;
+}
+async function openSheet(id){
+  const base=B.items.find(x=>x.id===id)||(db[id]&&{id,title:{english:db[id].title,romaji:db[id].romaji},coverImage:{large:db[id].cover},startDate:{year:db[id].year},format:db[id].format,episodes:db[id].episodes,genres:db[id].genres});
+  cur={...base,_loading:true};
+  $('#pn').innerHTML=sheetHTML(cur); $('#sheet').classList.add('on'); $('#pn').scrollTop=0;
+  document.body.style.overflow='hidden';
+  try{const d=await gql(Q_ONE,{id}); if(cur?.id===id){cur=d.Media; $('#pn').innerHTML=sheetHTML(cur)}}
+  catch(e){if(cur?.id===id){cur._loading=false;$('.desc').textContent='No se pudo cargar la sinopsis (¿sin conexión?).'}}
+}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';cur=null;refresh()}
+function rerender(){const y=$('#pn').scrollTop;$('#pn').innerHTML=sheetHTML(cur);$('#pn').scrollTop=y}
+$('#bd').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeSheet()});
+$('#pn').addEventListener('click',e=>{
+  if(e.target.closest('[data-x]'))return closeSheet();
+  const st=e.target.closest('[data-st]');
+  if(st){const k=st.dataset.st,u=db[cur.id]||{};const nx=u.status===k?'':k;upd(cur,{status:nx,date:nx==='visto'?(u.date||today()):u.date});rerender();return}
+  if(e.target.closest('[data-fav]')){upd(cur,{fav:!(db[cur.id]?.fav)});rerender();return}
+  const sv=e.target.closest('#stars svg');
+  if(sv){const i=[...sv.parentNode.children].indexOf(sv), r=sv.getBoundingClientRect(), half=(e.clientX-r.left)<r.width/2;
+    let v=i*2+(half?1:2); const u=db[cur.id]||{}; if(u.rating===v)v=0;
+    upd(cur,{rating:v,status:v&&!u.status?'visto':u.status,date:v&&!u.status?today():u.date}); rerender();}
+});
+$('#pn').addEventListener('change',e=>{if(e.target.id==='fd')upd(cur,{date:e.target.value})});
+let tr;$('#pn').addEventListener('input',e=>{if(e.target.id==='rv2'){clearTimeout(tr);const v=e.target.value;tr=setTimeout(()=>upd(cur,{review:v}),400)}});
+document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c)openSheet(+c.dataset.id)});
+
+/* ---------- navegación ---------- */
+let view='browse';
+function show(v){
+  view=v;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $('#hdrBrowse').hidden=v!=='browse'; $('#hdrLists').hidden=v!=='lists';
+  refresh(); window.scrollTo(0,0);
+}
+function refresh(){
+  if(view==='lists')drawLists();
+  if(view==='profile')drawProfile();
+  if(view==='browse'&&B.items.length)$('#results').innerHTML=B.items.map(cardHTML).join('');
+}
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
+
+drawSorts(); load(true);
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
