@@ -128,6 +128,11 @@ nav.tabs button.on{color:var(--acc)}
     <div class="box"><h2>Tus notas</h2><div class="hist" id="hist"></div></div>
     <div class="box"><h2>Géneros que más ves</h2><div class="bars" id="genres"></div></div>
     <div class="box"><h2>Diario</h2><ul class="recent" id="recent"></ul></div>
+    <div class="box"><h2>Notas de IMDb</h2>
+      <input id="okey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega aquí tu clave de OMDb">
+      <div class="btns"><button class="btn pri" id="okSave">Guardar clave</button></div>
+      <p class="note" id="okNote">Consíguela gratis en omdbapi.com (apartado «API Key», opción FREE) y actívala con el enlace del correo.</p>
+    </div>
     <div class="box"><h2>Copia de seguridad</h2>
       <div class="btns">
         <button class="btn pri" id="exp">Exportar</button>
@@ -199,6 +204,14 @@ nav.tabs button.on{color:var(--acc)}
 .si{flex:1}.si b{display:block;font-size:15px;line-height:1.25}.si small{color:var(--mute);font-size:12px}
 .sh .stars.sm svg{width:22px;height:22px}
 .sea .prog{margin-top:10px}
+.imdb{display:inline-block;background:#f5c518;color:#111;font-weight:800;font-size:11px;line-height:1;padding:3px 5px;border-radius:4px;vertical-align:middle;white-space:nowrap}
+.top .imdb{font-size:13px;padding:4px 7px;margin-top:6px}
+.si .imdb{margin-left:6px}.eprow .imdb{margin-left:8px}
+.imfix{margin:14px 16px 0;font-size:13px;color:var(--mute)}
+.imfix summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.imfix input{width:100%;height:44px;border-radius:10px;border:1px solid var(--bg3);background:var(--bg2);padding:0 10px;font-size:16px;margin:4px 0 10px}
+.imfix a{color:var(--mute)}
+#okey{width:100%;height:44px;border-radius:10px;border:1px solid var(--bg3);background:var(--bg);padding:0 12px;font-size:16px;margin-bottom:10px}
 .poster .pg{position:absolute;left:0;right:0;bottom:0;height:5px;background:#000a}.poster .pg i{display:block;height:100%;background:var(--watch)}
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true">
@@ -293,6 +306,68 @@ function meta(fr,R,e){
   return {id:fr.root,title:root.title,romaji:root.romaji,cover:R?.coverImage?.large||root.cover,year:root.year,format:root.format,
     genres:R?.genres||e?.genres||[],episodes:fr.chain.reduce((s,x)=>s+(x.episodes||0),0),chain:fr.chain.map(x=>x.id),ns:fr.chain.length};
 }
+
+/* ---------- IMDb (vía OMDb) ---------- */
+const OKEY='kanso.omdb', IKEY='kanso.imdb';
+let omdbKey='', IM={};
+try{omdbKey=localStorage.getItem(OKEY)||''}catch(e){}
+try{IM=JSON.parse(localStorage.getItem(IKEY)||'{}')||{}}catch(e){}
+const saveIM=()=>{try{localStorage.setItem(IKEY,JSON.stringify(IM))}catch(e){}};
+const num=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
+const f1=r=>r.toFixed(1).replace('.',',');
+const IB=r=>r?`<span class="imdb" title="Nota de IMDb">IMDb ${f1(r)}</span>`:'';
+async function omdb(params,key=omdbKey){
+  const r=await fetch('https://www.omdbapi.com/?apikey='+encodeURIComponent(key)+'&'+new URLSearchParams(params));
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401||j.Response==='False'&&/key/i.test(j.Error||''))throw new Error('KEY');
+  if(/limit/i.test(j.Error||''))throw new Error('LIMIT');
+  return j.Response==='True'?j:null;
+}
+async function imdbFor(fr){
+  if(!omdbKey)return null;
+  const rec=IM[fr.root]||{}, fixid=rec.fix?.id||'';
+  if(rec.data&&rec.data.fixid===fixid&&Date.now()-rec.data.t<(fr.chain.some(s=>s.airing)?2:14)*864e5)return rec.data;
+  const root=fr.chain.find(x=>x.id===fr.root)||fr.chain[0], type=root.format==='MOVIE'?'movie':'series';
+  let s=null;
+  if(fixid)s=await omdb({i:fixid});
+  else{
+    for(const t of [...new Set([root.title,root.romaji])]){if(t&&(s=await omdb({t,type})))break}
+    if(!s){const r=await omdb({s:root.title,type});const f=r?.Search?.[0];if(f)s=await omdb({i:f.imdbID})}
+  }
+  const data={t:Date.now(),fixid,id:s?.imdbID||'',title:s?.Title||'',rating:num(s?.imdbRating),eps:[],movies:{}};
+  if(s?.Type==='series'){
+    const n=Math.min(+s.totalSeasons||1,40);
+    for(let k=1;k<=n;k++){const se=await omdb({i:s.imdbID,Season:k});const a=[];
+      for(const e of se?.Episodes||[]){const i=+e.Episode;if(i>0)a[i-1]=num(e.imdbRating)}
+      for(let i=0;i<a.length;i++)data.eps.push(a[i]??null)}
+  }
+  if(s?.Type==='movie')data.movies[root.id]=data.rating;
+  let m=0;
+  for(const x of fr.chain) if(x.format==='MOVIE'&&!(x.id in data.movies)&&m++<6){
+    const mv=await omdb({t:x.title,type:'movie'})||(x.romaji!==x.title?await omdb({t:x.romaji,type:'movie'}):null);
+    if(mv)data.movies[x.id]=num(mv.imdbRating);
+  }
+  IM[fr.root]={...rec,data}; saveIM(); return data;
+}
+function imdbMap(fr,data){
+  if(!data)return null;
+  const off=IM[fr.root]?.fix?.off||0, out={series:data.rating,s:{}};
+  const ser=fr.chain.filter(x=>SER.has(x.format)); let i=Math.max(0,off);
+  ser.forEach((x,k)=>{const n=x.episodes||x.aired||(k===ser.length-1?Math.max(0,data.eps.length-i):0);
+    const eps=data.eps.slice(i,i+n), v=eps.filter(r=>r!=null);i+=n;
+    out.s[x.id]={eps,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:null}});
+  for(const id in data.movies)out.s[id]={eps:[],avg:data.movies[id]};
+  return out;
+}
+$('#okey').value=omdbKey;
+$('#okSave').addEventListener('click',async()=>{
+  const k=$('#okey').value.trim(), note=$('#okNote');
+  if(!k){omdbKey='';try{localStorage.removeItem(OKEY)}catch(e){};note.textContent='Clave borrada.';return}
+  note.textContent='Comprobando…';
+  try{const r=await omdb({i:'tt0944947'},k); if(!r)throw new Error('KEY');
+    omdbKey=k;try{localStorage.setItem(OKEY,k)}catch(e){} note.textContent='✓ Clave activa. Abre cualquier anime para ver sus notas de IMDb.';}
+  catch(e){note.textContent=e.message==='LIMIT'?'Has llegado al límite diario de OMDb. Prueba mañana.':navigator.onLine?'Esa clave no funciona. ¿Has pulsado el enlace de activación del correo?':'Sin conexión.'}
+});
 
 /* ---------- explorar ---------- */
 const SORTS=[
@@ -420,16 +495,32 @@ function seasonHTML(x,e,root){
   const ss=e.seasons?.[x.id]||{}, ep=ss.ep||0, er=ss.er||{}, rk=Object.keys(er), tot=x.episodes||0, open=openSea.has(x.id);
   const n=Math.max(tot||x.aired||0,ep,...rk.map(Number))||Math.max(ep+1,12), lim=Math.min(n,epLim[x.id]||Math.max(24,ep+6));
   let rows='';
-  if(open){for(let i=1;i<=lim;i++)rows+=`<div class="eprow"><span class="e ${i<=ep?'seen':''}">Ep. ${i}${x.airing&&x.aired&&i>x.aired?' · sin emitir':''}</span><div class="stars sm" data-er="${x.id}:${i}" aria-label="Nota del episodio ${i}">${starRow(er[i]||0)}</div></div>`;
+  if(open){for(let i=1;i<=lim;i++)rows+=`<div class="eprow"><span class="e ${i<=ep?'seen':''}">Ep. ${i}${x.airing&&x.aired&&i>x.aired?' · sin emitir':''}${IB(cur.im?.s[x.id]?.eps[i-1])}</span><div class="stars sm" data-er="${x.id}:${i}" aria-label="Nota del episodio ${i}">${starRow(er[i]||0)}</div></div>`;
     if(lim<n)rows+=`<button class="more" data-epmore="${x.id}">Mostrar más episodios</button>`;}
   return `<div class="sea">
-    <div class="sh"><img src="${esc(x.cover)}" alt="" loading="lazy"><div class="si"><b>${esc(short(x,root))}</b><small>${esc([x.year,FMT[x.format],tot?tot+' ep.':''].filter(Boolean).join(' · '))}</small></div>
+    <div class="sh"><img src="${esc(x.cover)}" alt="" loading="lazy"><div class="si"><b>${esc(short(x,root))}</b><small>${esc([x.year,FMT[x.format],tot?tot+' ep.':''].filter(Boolean).join(' · '))}</small>${IB(cur.im?.s[x.id]?.avg)}</div>
       <div class="stars sm" data-sr="${x.id}" aria-label="Nota de la temporada">${starRow(ss.rating||0)}</div></div>
     <div class="prog"><div class="n">Ep. <b>${ep}</b> / ${tot||'?'}${x.airing&&x.aired?` <small>(${x.aired} emitidos)</small>`:''}</div>
       <div class="step"><button data-sp="${x.id}" data-d="-1" aria-label="Quitar un episodio">−</button><button data-sp="${x.id}" data-d="1" aria-label="He visto otro episodio">+</button>${tot?`<button data-sfull="${x.id}" aria-label="Temporada completa">✓</button>`:''}</div></div>
     ${tot?`<div class="pbar"><i style="width:${Math.min(100,ep/tot*100)}%"></i></div>`:''}
     <details class="eps" data-sid="${x.id}" ${open?'open':''}><summary><div>Valorar capítulos${rk.length?`<br><small>${rk.length} valorados · media ${avgTxt(er)} ★</small>`:''}</div><span>▾</span></summary>${rows}</details>
   </div>`;
+}
+function imfixHTML(fr){
+  if(!omdbKey)return `<p class="note" style="padding:0 16px">Añade tu clave de OMDb en Perfil para ver las notas de IMDb.</p>`;
+  const rec=IM[fr.root]||{}, d=rec.data;
+  return `<details class="imfix"><summary>¿Las notas de IMDb no cuadran?</summary>
+    <div>${d?.id?`Ahora se usa: <a href="https://www.imdb.com/title/${esc(d.id)}/" target="_blank" rel="noopener">${esc(d.title)} (${esc(d.id)})</a>`:'No se encontró este anime en IMDb.'}</div>
+    <p>Pega el código de IMDb correcto (empieza por «tt», sale en la dirección de la página del anime en IMDb):</p>
+    <input id="imId" placeholder="tt2560140" value="${esc(rec.fix?.id||'')}" autocapitalize="off" spellcheck="false">
+    <p>Si las notas de los episodios van desfasadas, salta este número de episodios de IMDb:</p>
+    <input id="imOff" type="number" inputmode="numeric" value="${esc(rec.fix?.off||0)}">
+    <button class="btn pri" data-imsave>Guardar y recargar</button></details>`;
+}
+async function loadImdb(){
+  const id=cur?.id, fr=cur?.fr; if(!fr||!omdbKey)return;
+  try{const d=await imdbFor(fr); if(cur?.id!==id)return; cur.im=imdbMap(fr,d); rerender();}
+  catch(e){toast(e.message==='KEY'?'La clave de OMDb no funciona':e.message==='LIMIT'?'Límite diario de OMDb alcanzado':'No se pudieron cargar las notas de IMDb')}
 }
 function sheetHTML(){
   const fr=cur.fr, R=cur.R, t=cur.tmp, ch=fr?.chain||[];
@@ -444,7 +535,7 @@ function sheetHTML(){
   const genres=R?.genres||e.genres||t.genres||[];
   let body;
   if(!fr) body=`<p class="msg">Cargando temporadas…</p>`;
-  else if(tab==='sea') body=ch.map(x=>seasonHTML(x,e,root)).join('')+`<p class="note" style="padding:0 16px">Las temporadas se agrupan siguiendo las precuelas y secuelas de AniList.</p>`;
+  else if(tab==='sea') body=ch.map(x=>seasonHTML(x,e,root)).join('')+imfixHTML(fr)+`<p class="note" style="padding:0 16px">Las temporadas se agrupan siguiendo las precuelas y secuelas de AniList.</p>`;
   else{
     const next=ch.find(x=>(e.seasons?.[x.id]?.ep||0)<(x.episodes||x.aired||1e9));
     const allDone=ch.length&&ch.every(x=>x.episodes&&(e.seasons?.[x.id]?.ep||0)>=x.episodes);
@@ -463,7 +554,7 @@ function sheetHTML(){
     ${R?.siteUrl?`<a class="ext" href="${esc(R.siteUrl)}" target="_blank" rel="noopener">Ver en AniList ↗</a>`:''}`;
   }
   return `<div class="hero" style="background-image:url('${esc(R?.bannerImage||cover)}')"><button class="close" data-x aria-label="Cerrar">×</button></div>
-  <div class="top"><img src="${esc(cover)}" alt=""><div><h2>${esc(title)}</h2>${R?.title?.native?`<div class="alt">${esc(R.title.native)}</div>`:''}</div></div>
+  <div class="top"><img src="${esc(cover)}" alt=""><div><h2>${esc(title)}</h2>${R?.title?.native?`<div class="alt">${esc(R.title.native)}</div>`:''}${IB(cur.im?.series??cur.im?.s[fr?.root]?.avg)}</div></div>
   <div class="meta">${esc(meta)}</div>
   <div class="tags">${genres.map(g=>`<span>${esc(GEN[g]||g)}</span>`).join('')}</div>
   <div class="stabs"><button data-tab="gen" class="${tab==='gen'?'on':''}">General</button><button data-tab="sea" class="${tab==='sea'?'on':''}">${ch.length>1?'Temporadas · '+ch.length:'Capítulos'}</button></div>
@@ -475,6 +566,7 @@ async function openSheet(id){
   $('#pn').innerHTML=sheetHTML(); $('#sheet').classList.add('on'); $('#pn').scrollTop=0; document.body.style.overflow='hidden';
   try{ const fr=await resolveFr(id); if(cur?.id!==id)return; cur.fr=fr; migrate(fr); rerender(); }
   catch(err){ if(cur?.id!==id)return; const t=cur.tmp; cur.fr={root:id,chain:[{id,title:t.title,romaji:t.romaji,cover:t.cover,year:t.year,format:t.format,episodes:t.episodes,aired:0,airing:false}]}; rerender(); toast('No se pudieron cargar las temporadas'); }
+  loadImdb();
   try{ const d=await gql(Q_ROOT,{id:cur.fr.root}); if(cur?.id!==id)return; cur.R=d.Media; if(db[cur.fr.root]){Object.assign(db[cur.fr.root],meta(cur.fr,cur.R,db[cur.fr.root]));save()} rerender(); }catch(err){}
 }
 function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';cur=null;refresh()}
@@ -494,6 +586,8 @@ $('#pn').addEventListener('click',ev=>{
   const T=ev.target;
   if(T.closest('[data-x]'))return closeSheet();
   const tb=T.closest('[data-tab]'); if(tb){tab=tb.dataset.tab;rerender();return}
+  if(T.closest('[data-imsave]')&&cur?.fr){const r=cur.fr.root,rec=IM[r]||{},idv=($('#imId').value.match(/tt\d+/)||[''])[0];
+    rec.fix={id:idv,off:Math.max(0,parseInt($('#imOff').value)||0)}; if(rec.data)rec.data.fixid='\u0000'; IM[r]=rec; saveIM(); cur.im=null; rerender(); loadImdb(); return}
   if(!cur?.fr)return;
   let b;
   if(b=T.closest('[data-st]')){const e=ent(),k=b.dataset.st,nx=e.status===k?'':k;e.status=nx;if(nx==='visto'){e.date=e.date||today();fillAll(e)}return commit(e)}
