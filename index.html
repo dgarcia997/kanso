@@ -206,6 +206,9 @@ nav.tabs button.on{color:var(--acc)}
 .si{flex:1}.si b{display:block;font-size:15px;line-height:1.25}.si small{color:var(--mute);font-size:12px}
 .sh .stars.sm svg{width:22px;height:22px}
 .sea .prog{margin-top:10px}
+.step .mvb{width:auto;padding:0 16px;font-size:15px;background:var(--bg3);color:var(--ink)}
+.step .mvb.on{background:var(--watch);color:#0b2b20;font-weight:800}
+.soon{display:inline-block;margin-top:10px;font-size:13px;padding:4px 10px;border-radius:10px;background:var(--bg3);color:var(--plan)}
 .imdb{display:inline-block;background:#f5c518;color:#111;font-weight:800;font-size:11px;line-height:1;padding:3px 5px;border-radius:4px;vertical-align:middle;white-space:nowrap}
 .top .imdb{font-size:13px;padding:4px 7px;margin-top:6px}
 .si .imdb{margin-left:6px}.eprow .imdb{margin-left:8px}
@@ -267,11 +270,11 @@ const Q_ROOT=`query($id:Int){Media(id:$id){id title{romaji english native} banne
 /* ---------- franquicias: une temporadas por precuela/secuela ---------- */
 const info=n=>({id:n.id,title:n.title?.english||n.title?.romaji||'',romaji:n.title?.romaji||'',cover:n.coverImage?.large||'',year:n.startDate?.year||n.seasonYear||'',
   d:[n.startDate?.year||9999,n.startDate?.month||13,n.startDate?.day||32],format:n.format||'',episodes:n.episodes||0,
-  aired:n.nextAiringEpisode?n.nextAiringEpisode.episode-1:0,airing:n.status==='RELEASING'||n.status==='NOT_YET_RELEASED',
+  aired:n.nextAiringEpisode?n.nextAiringEpisode.episode-1:0,airing:n.status==='RELEASING'||n.status==='NOT_YET_RELEASED',upcoming:n.status==='NOT_YET_RELEASED',
   links:(n.relations?.edges||[]).filter(e=>LINK.has(e.relationType)&&e.node?.type==='ANIME').map(e=>e.node.id)});
 async function resolveFr(id){
   const c=FC.m[id]&&FC.r[FC.m[id]];
-  if(c&&Date.now()-c.t<(c.chain.some(s=>s.airing)?864e5:30*864e5)) return c;
+  if(c&&c.v===2&&Date.now()-c.t<(c.chain.some(s=>s.airing)?864e5:30*864e5)) return c;
   try{
     const known={}, comp=[], seen=new Set([id]), q=[id]; let calls=0;
     while(q.length&&comp.length<30){
@@ -284,7 +287,7 @@ async function resolveFr(id){
     }
     comp.sort((a,b)=>a.d[0]-b.d[0]||a.d[1]-b.d[1]||a.d[2]-b.d[2]||a.id-b.id);
     const root=(comp.find(s=>SER.has(s.format))||comp[0]).id;
-    const fr={t:Date.now(),root,chain:comp.map(({links,d,...s})=>s)};
+    const fr={v:2,t:Date.now(),root,chain:comp.map(({links,d,...s})=>s)};
     if(FC.r[root]) for(const s of FC.r[root].chain) if(FC.m[s.id]===root) delete FC.m[s.id];
     FC.r[root]=fr; comp.forEach(s=>FC.m[s.id]=root); saveFC(); return fr;
   }catch(err){ if(c) return c; throw err; }
@@ -306,7 +309,7 @@ function migrate(fr){
 function meta(fr,R,e){
   const root=fr.chain.find(x=>x.id===fr.root)||fr.chain[0];
   return {id:fr.root,title:root.title,romaji:root.romaji,cover:R?.coverImage?.large||root.cover,year:root.year,format:root.format,
-    genres:R?.genres||e?.genres||[],episodes:fr.chain.reduce((s,x)=>s+(x.episodes||0),0),chain:fr.chain.map(x=>x.id),ns:fr.chain.length};
+    genres:R?.genres||e?.genres||[],episodes:fr.chain.filter(x=>!x.upcoming).reduce((s,x)=>s+(x.episodes||0),0),chain:fr.chain.map(x=>x.id),ns:fr.chain.length};
 }
 
 /* ---------- traducción de sinopsis ---------- */
@@ -529,11 +532,12 @@ function seasonHTML(x,e,root){
     if(lim<n)rows+=`<button class="more" data-epmore="${x.id}">Mostrar más episodios</button>`;}
   return `<div class="sea">
     <div class="sh"><img src="${esc(x.cover)}" alt="" loading="lazy"><div class="si"><b>${esc(short(x,root))}</b><small>${esc([x.year,FMT[x.format],tot?tot+' ep.':''].filter(Boolean).join(' · '))}</small>${IB(cur.im?.s[x.id]?.avg)}</div>
-      <div class="stars sm" data-sr="${x.id}" aria-label="Nota de la temporada">${starRow(ss.rating||0)}</div></div>
+      ${x.upcoming?'':`<div class="stars sm" data-sr="${x.id}" aria-label="Nota de la temporada">${starRow(ss.rating||0)}</div>`}</div>
+    ${x.upcoming?`<span class="soon">Próximamente · aún sin estrenar</span>`:(x.format==='MOVIE'||tot===1)?`<div class="prog"><div class="n">${ep?'La has visto':'Sin ver'}</div><div class="step"><button class="mvb ${ep?'on':''}" data-mv="${x.id}">${ep?'✓ Vista':'Marcar vista'}</button></div></div>`:`
     <div class="prog"><div class="n">Ep. <b>${ep}</b> / ${tot||'?'}${x.airing&&x.aired?` <small>(${x.aired} emitidos)</small>`:''}</div>
       <div class="step"><button data-sp="${x.id}" data-d="-1" aria-label="Quitar un episodio">−</button><button data-sp="${x.id}" data-d="1" aria-label="He visto otro episodio">+</button>${tot?`<button data-sfull="${x.id}" aria-label="Temporada completa">✓</button>`:''}</div></div>
     ${tot?`<div class="pbar"><i style="width:${Math.min(100,ep/tot*100)}%"></i></div>`:''}
-    <details class="eps" data-sid="${x.id}" ${open?'open':''}><summary><div>Valorar capítulos${rk.length?`<br><small>${rk.length} valorados · media ${avgTxt(er)} ★</small>`:''}</div><span>▾</span></summary>${rows}</details>
+    <details class="eps" data-sid="${x.id}" ${open?'open':''}><summary><div>Valorar capítulos${rk.length?`<br><small>${rk.length} valorados · media ${avgTxt(er)} ★</small>`:''}</div><span>▾</span></summary>${rows}</details>`}
   </div>`;
 }
 function imfixHTML(fr){
@@ -562,11 +566,11 @@ async function loadImdb(){
   catch(e){toast(e.message==='KEY'?'La clave de OMDb no funciona':e.message==='LIMIT'?'Límite diario de OMDb alcanzado':'No se pudieron cargar las notas de IMDb')}
 }
 function sheetHTML(){
-  const fr=cur.fr, R=cur.R, t=cur.tmp, ch=fr?.chain||[];
-  const root=fr?ch.find(x=>x.id===fr.root)||ch[0]:null;
+  const fr=cur.fr, R=cur.R, t=cur.tmp, ch=(fr?.chain||[]).filter(x=>!x.upcoming);
+  const root=fr?fr.chain.find(x=>x.id===fr.root)||ch[0]:null;
   const e=fr?db[fr.root]||{}:entryOf(cur.id)||{};
   const title=root?.title||t.title, cover=R?.coverImage?.large||root?.cover||t.cover;
-  const totEp=ch.reduce((s,x)=>s+(x.episodes||0),0), seenEp=epSum(e);
+  const live=ch.filter(x=>!x.upcoming), totEp=live.reduce((s,x)=>s+(x.episodes||0),0), seenEp=epSum(e);
   const yrs=ch.length?[...new Set([ch[0].year,ch[ch.length-1].year])].filter(Boolean).join('–'):t.year;
   const studio=R?.studios?.nodes?.[0]?.name;
   const meta=[yrs,ch.length>1?ch.length+' temporadas':FMT[root?.format||t.format],totEp?totEp+' ep.':'',studio,R?.averageScore?'AniList '+R.averageScore+'%':''].filter(Boolean).join(' · ');
@@ -576,15 +580,15 @@ function sheetHTML(){
   if(!fr) body=`<p class="msg">Cargando temporadas…</p>`;
   else if(tab==='sea') body=ch.map(x=>seasonHTML(x,e,root)).join('')+imfixHTML(fr)+`<p class="note" style="padding:0 16px">Las temporadas se agrupan siguiendo las precuelas y secuelas de AniList.</p>`;
   else{
-    const next=ch.find(x=>(e.seasons?.[x.id]?.ep||0)<(x.episodes||x.aired||1e9));
-    const allDone=ch.length&&ch.every(x=>x.episodes&&(e.seasons?.[x.id]?.ep||0)>=x.episodes);
+    const next=live.find(x=>(e.seasons?.[x.id]?.ep||0)<(x.episodes||x.aired||1e9));
+    const allDone=live.length&&live.every(x=>x.episodes&&(e.seasons?.[x.id]?.ep||0)>=x.episodes);
     body=`<div class="act">
       <div class="status">${Object.entries(ST).map(([k,l])=>`<button class="${k} ${e.status===k?'on':''}" data-st="${k}"><b>${k==='visto'?'✓':k==='viendo'?'▶':'＋'}</b>${l}</button>`).join('')}</div>
       <div class="rate"><div class="stars" id="stars" aria-label="Valoración del anime completo">${starRow(e.rating||0)}</div><div class="val">${e.rating?(e.rating/2).toString().replace('.',',')+' / 5':'Sin nota'}</div></div>
       <div class="sum">Llevas <b>${seenEp}</b> de ${totEp||'?'} episodios${ch.length>1?' en '+ch.length+' temporadas':''}</div>
       ${totEp?`<div class="pbar"><i style="width:${Math.min(100,seenEp/totEp*100)}%"></i></div>`:''}
       ${allDone&&e.status!=='visto'?`<div class="done">¡Lo has terminado todo! <button data-fin>Marcar como visto</button></div>`:''}
-      ${!allDone&&e.status!=='visto'&&next?`<div class="cont"><span>Siguiente: <b>${esc(ch.length>1?short(next,root):'')}</b> Ep. ${(e.seasons?.[next.id]?.ep||0)+1}</span><button data-sp="${next.id}" data-d="1">+1 visto</button></div>`:''}
+      ${!allDone&&e.status!=='visto'&&next?`<div class="cont"><span>Siguiente: <b>${esc(ch.length>1?short(next,root):'')}</b>${next.format==='MOVIE'||next.episodes===1?'':' Ep. '+((e.seasons?.[next.id]?.ep||0)+1)}</span><button data-sp="${next.id}" data-d="1">+1 visto</button></div>`:''}
       <button class="fav ${e.fav?'on':''}" data-fav>${e.fav?'♥ En favoritos':'♡ Añadir a favoritos'}</button>
       ${e.status==='visto'?`<div class="field"><label for="fd">Terminado el</label><input type="date" id="fd" value="${esc(e.date||'')}" max="${today()}"></div>`:''}
       <div class="field"><label for="rv2">Tu reseña</label><textarea id="rv2" placeholder="¿Qué te ha parecido?">${esc(e.review||'')}</textarea></div>
@@ -619,7 +623,7 @@ function commit(e){
   if(!e.status&&!e.rating&&!e.review&&!e.fav&&!Object.keys(e.seasons).length) delete db[e.id]; else db[e.id]=e;
   save(); rerender();
 }
-const fillAll=e=>{for(const x of cur.fr.chain) if(x.episodes) e.seasons[x.id]={...(e.seasons[x.id]||{}),ep:x.episodes}};
+const fillAll=e=>{for(const x of cur.fr.chain) if(x.episodes&&!x.upcoming) e.seasons[x.id]={...(e.seasons[x.id]||{}),ep:x.episodes}};
 const startWatching=e=>{if(!e.status)e.status='viendo'};
 $('#bd').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeSheet()});
@@ -637,6 +641,8 @@ $('#pn').addEventListener('click',ev=>{
   if(T.closest('[data-fin]')){const e=ent();e.status='visto';e.date=e.date||today();return commit(e)}
   if(b=T.closest('[data-sp]')){const e=ent(),id=b.dataset.sp,d=+b.dataset.d,x=cur.fr.chain.find(s=>s.id==id),s=e.seasons[id]||{};
     let ep=Math.max(0,(s.ep||0)+d); if(x?.episodes)ep=Math.min(ep,x.episodes); e.seasons[id]={...s,ep}; if(d>0)startWatching(e); return commit(e)}
+  if(b=T.closest('[data-mv]')){const e=ent(),id=b.dataset.mv,x=cur.fr.chain.find(s=>s.id==id),s=e.seasons[id]||{};
+    e.seasons[id]={...s,ep:s.ep?0:(x?.episodes||1)}; if(!s.ep)startWatching(e); return commit(e)}
   if(b=T.closest('[data-sfull]')){const e=ent(),id=b.dataset.sfull,x=cur.fr.chain.find(s=>s.id==id);e.seasons[id]={...(e.seasons[id]||{}),ep:x.episodes};startWatching(e);return commit(e)}
   if(b=T.closest('[data-epmore]')){const id=b.dataset.epmore;epLim[id]=(epLim[id]||24)+50;rerender();return}
   const sv=T.closest('.stars svg'); if(!sv)return;
