@@ -29,6 +29,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS 1
 h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -255,11 +256,26 @@ const snap=m=>({id:m.id,title:m.title?.english||m.title?.romaji||'',romaji:m.tit
 const stars=r=>r?'★'.repeat(Math.floor(r/2))+(r%2?'½':''):'';
 
 /* ---------- AniList ---------- */
-async function gql(query,variables){
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function gql(query,variables,tries=2){
+  let r;
+  try{ r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})}); }
+  catch(e){ if(tries>1){await wait(2500);return gql(query,variables,tries-1)}
+    throw new Error(navigator.onLine?'AniList no responde ahora mismo. Suele ser un bloqueo temporal por muchas consultas seguidas: espera un par de minutos y pulsa Reintentar.':'Sin conexión a internet.'); }
+  if(r.status===429&&tries>1){const s=Math.min(+r.headers.get('Retry-After')||20,60);await wait(s*1000);return gql(query,variables,tries-1)}
   const j=await r.json().catch(()=>({}));
-  if(!r.ok||j.errors) throw new Error(r.status===429?'Demasiadas peticiones, espera un momento.':'No se pudo conectar con el catálogo.');
+  if(!r.ok||j.errors) throw new Error(r.status===429?'AniList pide esperar un momento por muchas consultas. Prueba en un minuto.':'AniList ha devuelto un error. Prueba de nuevo en un momento.');
   return j.data;
+}
+/* caché de listados: evita repetir consultas al abrir la app */
+const LKEY='kanso.lc'; let LC={};
+try{LC=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){}
+const saveLC=()=>{try{const k=Object.keys(LC).sort((a,b)=>LC[a].t-LC[b].t);while(k.length>40)delete LC[k.shift()];localStorage.setItem(LKEY,JSON.stringify(LC))}catch(e){try{LC={};localStorage.removeItem(LKEY)}catch(_){}}};
+async function cachedList(v){
+  const k=JSON.stringify(v), c=LC[k];
+  if(c&&Date.now()-c.t<30*60e3)return c.d;
+  try{const d=await gql(Q_LIST,v);LC[k]={t:Date.now(),d};saveLC();return d}
+  catch(e){if(c){toast('Sin conexión con AniList: mostrando la última lista guardada');return c.d}throw e}
 }
 const FIELDS='id title{romaji english} coverImage{large} startDate{year} seasonYear format episodes genres averageScore relations{edges{relationType node{id type format}}}';
 const Q_LIST=`query($page:Int,$search:String,$sort:[MediaSort],$genre:String,$status:MediaStatus,$notYet:MediaStatus){Page(page:$page,perPage:30){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,search:$search,sort:$sort,genre:$genre,status:$status,status_not:$notYet){${FIELDS}}}}`;
@@ -439,7 +455,7 @@ async function load(reset){
   if(B.q){v.search=B.q;v.sort=['SEARCH_MATCH']}
   if(B.genre) v.genre=B.genre;
   try{
-    const d=await gql(Q_LIST,v); if(my!==B.seq) return;
+    const d=await cachedList(v); if(my!==B.seq) return;
     const have=new Set(B.items.map(x=>x.id));
     B.items=B.items.concat(d.Page.media.filter(x=>!have.has(x.id))); B.next=d.Page.pageInfo.hasNextPage;
     const vis=visible();
@@ -449,7 +465,7 @@ async function load(reset){
   }catch(e){
     if(my!==B.seq) return;
     if(reset) $('#results').innerHTML='';
-    $('#bstate').innerHTML=`<p class="msg">${esc(navigator.onLine?e.message:'Sin conexión. Tus listas siguen disponibles en «Mis listas».')}<br><button class="more" id="retry">Reintentar</button></p>`;
+    $('#bstate').innerHTML=`<p class="msg">${esc(e.message)}<br>Tus listas siguen disponibles en «Mis listas».<br><button class="more" id="retry">Reintentar</button></p>`;
   }finally{if(my===B.seq)B.busy=false}
 }
 let tq; $('#q').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{B.q=e.target.value.trim();load(true)},450)});
