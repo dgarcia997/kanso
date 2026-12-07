@@ -174,6 +174,21 @@ nav.tabs button.on{color:var(--acc)}
 .fav.on{color:var(--acc);font-weight:800}
 .desc{padding:0 16px;font-size:15px;color:#d8d3f0;white-space:pre-line}
 .ext{display:block;padding:14px 16px 0;color:var(--mute);font-size:13px}
+.prog{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.prog .n{font-size:15px}.prog .n b{font-size:24px;font-weight:800}.prog small{color:var(--mute);font-size:12px}
+.step{display:flex;gap:8px}.step button{width:48px;height:44px;border-radius:12px;background:var(--bg3);font-size:22px;font-weight:800}
+.step button:last-child{background:var(--watch);color:#0b2b20}
+.pbar{height:6px;border-radius:3px;background:var(--bg3);margin-top:10px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--watch)}
+.done{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}.done button{height:40px;padding:0 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:800}
+.eps{margin-top:8px;border-top:1px solid var(--bg3)}
+.eps summary{list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;cursor:pointer}
+.eps summary::-webkit-details-marker{display:none}
+.eps summary small{color:var(--mute);font-size:12px}
+.eps[open] summary span{transform:rotate(180deg)}
+.eprow{display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px solid var(--bg3)}
+.eprow .e{font-size:14px;color:var(--mute)}.eprow .e.seen{color:var(--ink)}
+.stars.sm svg{width:30px;height:30px}
+.poster .pg{position:absolute;left:0;right:0;bottom:0;height:5px;background:#000a}.poster .pg i{display:block;height:100%;background:var(--watch)}
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true">
   <div class="bd" id="bd"></div>
@@ -204,8 +219,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const snap=m=>({id:m.id,title:m.title?.english||m.title?.romaji||'',romaji:m.title?.romaji||'',cover:m.coverImage?.large||'',year:m.startDate?.year||m.seasonYear||'',format:m.format||'',episodes:m.episodes||0,genres:m.genres||[]});
 function upd(m,patch){
   const cur=db[m.id]||{...snap(m)};
-  Object.assign(cur,snap(m),{...cur,...patch},{updated:Date.now()});
-  if(!cur.status&&!cur.rating&&!cur.review&&!cur.fav) delete db[m.id]; else db[m.id]=cur;
+  Object.assign(cur,snap(m),patch,{updated:Date.now()});
+  if(!cur.status&&!cur.rating&&!cur.review&&!cur.fav&&!cur.ep&&!Object.keys(cur.er||{}).length) delete db[m.id]; else db[m.id]=cur;
   save();
 }
 const stars=r=>r?'★'.repeat(Math.floor(r/2))+(r%2?'½':''):'';
@@ -219,7 +234,7 @@ async function gql(query,variables){
 }
 const FIELDS='id title{romaji english} coverImage{large} startDate{year} seasonYear format episodes genres averageScore';
 const Q_LIST=`query($page:Int,$search:String,$sort:[MediaSort],$genre:String,$status:MediaStatus,$notYet:MediaStatus){Page(page:$page,perPage:30){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,search:$search,sort:$sort,genre:$genre,status:$status,status_not:$notYet){${FIELDS}}}}`;
-const Q_ONE=`query($id:Int){Media(id:$id){${FIELDS} title{native} bannerImage description season episodes duration status studios(isMain:true){nodes{name}} siteUrl}}`;
+const Q_ONE=`query($id:Int){Media(id:$id){${FIELDS} title{native} bannerImage description season episodes duration status studios(isMain:true){nodes{name}} siteUrl nextAiringEpisode{episode}}}`;
 
 /* ---------- explorar ---------- */
 const SORTS=[
@@ -237,9 +252,9 @@ function drawSorts(){$('#sorts').innerHTML=SORTS.map(s=>`<button class="chip ${s
 function cardHTML(m){
   const u=db[m.id], s=snap(m);
   return `<button class="card" data-id="${esc(m.id)}">
-    <div class="poster">${s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="">`:''}${u?.status?`<i class="dot s-${esc(u.status)}"></i>`:''}</div>
+    <div class="poster">${s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="">`:''}${u?.status?`<i class="dot s-${esc(u.status)}"></i>`:''}${u?.status==='viendo'&&u.ep&&s.episodes?`<span class="pg"><i style="width:${Math.min(100,u.ep/s.episodes*100)}%"></i></span>`:''}</div>
     <div class="t">${esc(s.title)}</div>
-    ${u?.rating?`<div class="r">${stars(u.rating)}</div>`:`<div class="m">${esc([s.year,FMT[s.format]].filter(Boolean).join(' · '))}</div>`}
+    ${u?.status==='viendo'&&u.ep?`<div class="m">Ep. ${esc(u.ep)}${s.episodes?' / '+esc(s.episodes):''}</div>`:u?.rating?`<div class="r">${stars(u.rating)}</div>`:`<div class="m">${esc([s.year,FMT[s.format]].filter(Boolean).join(' · '))}</div>`}
   </button>`;
 }
 const skel=n=>Array.from({length:n},()=>'<div class="card skel"><div class="poster"></div></div>').join('');
@@ -296,7 +311,7 @@ $('#listSort').addEventListener('click',e=>{const b=e.target.closest('[data-o]')
 function drawProfile(){
   const all=Object.values(db), seen=all.filter(x=>x.status==='visto'), rated=all.filter(x=>x.rating);
   const avg=rated.length?(rated.reduce((s,x)=>s+x.rating,0)/rated.length/2).toFixed(1).replace('.',','):'–';
-  const eps=seen.reduce((s,x)=>s+(x.episodes||0),0);
+  const eps=seen.reduce((s,x)=>s+(x.episodes||x.ep||0),0)+all.filter(x=>x.status!=='visto').reduce((s,x)=>s+(x.ep||0),0);
   const year=String(new Date().getFullYear()), thisYear=seen.filter(x=>(x.date||'').startsWith(year)).length;
   $('#stats').innerHTML=[[seen.length,'vistos'],[thisYear,'este año'],[all.filter(x=>x.status==='pendiente').length,'pendientes'],[eps,'episodios'],[avg,'nota media'],[all.filter(x=>x.fav).length,'favoritos']]
     .map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${l}</span></div>`).join('');
@@ -333,6 +348,20 @@ let cur=null;
 const STAR=(fill)=>`<svg viewBox="0 0 24 24"><defs><linearGradient id="h${fill}"><stop offset="50%" stop-color="var(--gold)"/><stop offset="50%" stop-color="var(--bg3)"/></linearGradient></defs><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="${fill==='f'?'var(--gold)':fill==='h'?'url(#hh)':'var(--bg3)'}"/></svg>`;
 function starRow(r){let s='';for(let i=1;i<=5;i++)s+=STAR(r>=i*2?'f':r===i*2-1?'h':'e');return s}
 
+let epOpen=false, epLim=24;
+function progHTML(m,u){
+  const tot=m.episodes||0, nx=m.nextAiringEpisode?.episode, aired=nx?nx-1:tot, ep=u.ep||0, er=u.er||{};
+  const rk=Object.keys(er), eavg=rk.length?(rk.reduce((s,k)=>s+er[k],0)/rk.length/2).toFixed(1).replace('.',','):'';
+  const n=Math.max(tot||aired||0,ep,...rk.map(Number))||Math.max(ep+1,12), lim=Math.min(n,epLim);
+  let rows='';
+  if(epOpen){for(let i=1;i<=lim;i++)rows+=`<div class="eprow"><span class="e ${i<=ep?'seen':''}">Ep. ${i}${nx&&i>aired?' · sin emitir':''}</span><div class="stars sm" data-er="${i}" aria-label="Nota del episodio ${i}">${starRow(er[i]||0)}</div></div>`;
+    if(lim<n)rows+='<button class="more" data-epmore>Mostrar más episodios</button>';}
+  return `<div class="prog"><div class="n">Episodio <b>${ep}</b> / ${tot||'?'}${nx?` <small>(${aired} emitidos)</small>`:''}</div>
+    <div class="step"><button data-ep="-1" aria-label="Quitar un episodio">−</button><button data-ep="1" aria-label="He visto otro episodio">+</button></div></div>
+  ${tot?`<div class="pbar"><i style="width:${Math.min(100,ep/tot*100)}%"></i></div>`:''}
+  ${tot&&ep>=tot&&u.status!=='visto'?`<div class="done">¡Último episodio visto! <button data-fin>Marcar como visto</button></div>`:''}
+  <details class="eps" id="epd" ${epOpen?'open':''}><summary><div>Valorar capítulos${rk.length?`<br><small>${rk.length} valorados · media ${eavg} ★</small>`:''}</div><span>▾</span></summary>${rows}</details>`;
+}
 function sheetHTML(m){
   const u=db[m.id]||{}, s=snap(m);
   const studio=m.studios?.nodes?.[0]?.name;
@@ -345,6 +374,7 @@ function sheetHTML(m){
   <div class="act">
     <div class="status">${Object.entries(ST).map(([k,l])=>`<button class="${k} ${u.status===k?'on':''}" data-st="${k}"><b>${k==='visto'?'✓':k==='viendo'?'▶':'＋'}</b>${l}</button>`).join('')}</div>
     <div class="rate"><div class="stars" id="stars" aria-label="Valoración">${starRow(u.rating||0)}</div><div class="val" id="rv">${u.rating?(u.rating/2).toString().replace('.',',')+' / 5':'Sin nota'}</div></div>
+    ${progHTML(m,u)}
     <button class="fav ${u.fav?'on':''}" data-fav>${u.fav?'♥ En favoritos':'♡ Añadir a favoritos'}</button>
     ${u.status==='visto'?`<div class="field"><label for="fd">Terminado el</label><input type="date" id="fd" value="${esc(u.date||'')}" max="${today()}"></div>`:''}
     <div class="field"><label for="rv2">Tu reseña</label><textarea id="rv2" placeholder="¿Qué te ha parecido?">${esc(u.review||'')}</textarea></div>
@@ -354,7 +384,7 @@ function sheetHTML(m){
 }
 async function openSheet(id){
   const base=B.items.find(x=>x.id===id)||(db[id]&&{id,title:{english:db[id].title,romaji:db[id].romaji},coverImage:{large:db[id].cover},startDate:{year:db[id].year},format:db[id].format,episodes:db[id].episodes,genres:db[id].genres});
-  cur={...base,_loading:true};
+  cur={...base,_loading:true}; epOpen=false; epLim=Math.max(24,(db[id]?.ep||0)+6);
   $('#pn').innerHTML=sheetHTML(cur); $('#sheet').classList.add('on'); $('#pn').scrollTop=0;
   document.body.style.overflow='hidden';
   try{const d=await gql(Q_ONE,{id}); if(cur?.id===id){cur=d.Media; $('#pn').innerHTML=sheetHTML(cur)}}
@@ -367,13 +397,24 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeSheet()});
 $('#pn').addEventListener('click',e=>{
   if(e.target.closest('[data-x]'))return closeSheet();
   const st=e.target.closest('[data-st]');
-  if(st){const k=st.dataset.st,u=db[cur.id]||{};const nx=u.status===k?'':k;upd(cur,{status:nx,date:nx==='visto'?(u.date||today()):u.date});rerender();return}
+  if(st){const k=st.dataset.st,u=db[cur.id]||{};const nx=u.status===k?'':k;const p={status:nx,date:nx==='visto'?(u.date||today()):u.date};if(nx==='visto'&&cur.episodes)p.ep=cur.episodes;upd(cur,p);rerender();return}
   if(e.target.closest('[data-fav]')){upd(cur,{fav:!(db[cur.id]?.fav)});rerender();return}
+  const be=e.target.closest('[data-ep]');
+  if(be){const u=db[cur.id]||{},d=+be.dataset.ep;let ep=Math.max(0,(u.ep||0)+d);if(cur.episodes)ep=Math.min(ep,cur.episodes);
+    upd(cur,{ep,status:u.status||(d>0?'viendo':u.status)});rerender();return}
+  if(e.target.closest('[data-fin]')){const u=db[cur.id]||{};upd(cur,{status:'visto',date:u.date||today()});rerender();return}
+  if(e.target.closest('[data-epmore]')){epLim+=50;rerender();return}
+  const es=e.target.closest('[data-er] svg');
+  if(es){const box=es.parentNode,k=box.dataset.er,i=[...box.children].indexOf(es),r=es.getBoundingClientRect();
+    let v=i*2+((e.clientX-r.left)<r.width/2?1:2);const u=db[cur.id]||{},er={...(u.er||{})};
+    if(er[k]===v)delete er[k];else er[k]=v;
+    upd(cur,{er,ep:v?Math.max(u.ep||0,+k):u.ep,status:u.status||'viendo'});rerender();return}
   const sv=e.target.closest('#stars svg');
   if(sv){const i=[...sv.parentNode.children].indexOf(sv), r=sv.getBoundingClientRect(), half=(e.clientX-r.left)<r.width/2;
     let v=i*2+(half?1:2); const u=db[cur.id]||{}; if(u.rating===v)v=0;
     upd(cur,{rating:v,status:v&&!u.status?'visto':u.status,date:v&&!u.status?today():u.date}); rerender();}
 });
+$('#pn').addEventListener('toggle',e=>{if(e.target.id==='epd'&&e.target.open!==epOpen){epOpen=e.target.open;if(epOpen)rerender()}},true);
 $('#pn').addEventListener('change',e=>{if(e.target.id==='fd')upd(cur,{date:e.target.value})});
 let tr;$('#pn').addEventListener('input',e=>{if(e.target.id==='rv2'){clearTimeout(tr);const v=e.target.value;tr=setTimeout(()=>upd(cur,{review:v}),400)}});
 document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c)openSheet(+c.dataset.id)});
