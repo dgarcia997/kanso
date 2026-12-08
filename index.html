@@ -209,6 +209,7 @@ nav.tabs button.on{color:var(--acc)}
 .si{flex:1}.si b{display:block;font-size:15px;line-height:1.25}.si small{color:var(--mute);font-size:12px}
 .sh .stars.sm svg{width:22px;height:22px}
 .sea .prog{margin-top:10px}
+.arch{margin:12px 0 2px;font-size:12px;font-weight:800;color:var(--acc);text-transform:none}
 .et{flex:1;min-width:0;padding-right:8px}.ttl{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .part{border-top:1px solid var(--bg3);margin-top:8px}
 .part summary{list-style:none;min-height:54px;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -646,11 +647,19 @@ function epRows(x,ss,a,b,key){
   const ep=ss.ep||0, er=ss.er||{}, im=cur.im?.s[x.id]?.eps||[], lim=Math.min(b,a-1+(epLim[key]||Math.max(30,ep-a+7)));
   let rows='';
   const tt=cur.tv?.s[x.id]?.ti||[];
-  for(let i=a;i<=lim;i++)rows+=`<div class="eprow"><div class="et"><span class="e ${i<=ep?'seen':''}">Ep. ${i}${x.airing&&x.aired&&i>x.aired?' · sin emitir':''}${IB(im[i-1])}</span>${tt[i-1]?`<small class="ttl">${esc(tt[i-1])}</small>`:''}</div><div class="stars sm" data-er="${x.id}:${i}" aria-label="Nota del episodio ${i}">${starRow(er[i]||0)}</div></div>`;
+  for(let i=a;i<=lim;i++)rows+=(arcAt(x,i)?`<div class="arch">${esc(arcAt(x,i))}</div>`:'')+`<div class="eprow"><div class="et"><span class="e ${i<=ep?'seen':''}">Ep. ${i}${x.airing&&x.aired&&i>x.aired?' · sin emitir':''}${IB(im[i-1])}</span>${tt[i-1]?`<small class="ttl">${esc(tt[i-1])}</small>`:''}</div><div class="stars sm" data-er="${x.id}:${i}" aria-label="Nota del episodio ${i}">${starRow(er[i]||0)}</div></div>`;
   if(lim<b)rows+=`<button class="more" data-epmore="${key}">Mostrar más episodios</button>`;
   return rows;
 }
 function rangeAvg(x,a,b){const v=(cur.im?.s[x.id]?.eps||[]).slice(a-1,b).filter(r=>r>0);return v.length?v.reduce((s,r)=>s+r,0)/v.length:null}
+/* sagas y arcos escritos a mano para series sin temporadas con nombre */
+const OP={sagas:[['East Blue',1],['Alabasta',62],['Isla del Cielo',136],['Water 7',207],['Thriller Bark',326],['Guerra en la Cumbre',385],['Isla Gyojin',517],['Dressrosa',575],['Whole Cake Island',747],['Wano',890],['Saga final',1086]],
+  arcs:[['Romance Dawn',1],['Orange Town',4],['Villa Syrup',9],['Baratie',19],['Arlong Park',31],['Loguetown',45],['Isla Warship (relleno)',54],['Reverse Mountain',62],['Whisky Peak',64],['Koby y Helmeppo (relleno)',68],['Little Garden',70],['Isla de Drum',78],['Alabasta',92],['Post-Alabasta (relleno)',131],
+  ['Isla de la Cabra (relleno)',136],['Isla Ruluka (relleno)',139],['Jaya',144],['Skypiea',153],['G-8 (relleno)',196],['Long Ring Long Land',207],['Ocean\'s Dream (relleno)',220],['El regreso de Foxy (relleno)',225],['Water 7',229],['Enies Lobby',264],['Post-Enies Lobby',313],
+  ['Ice Hunter (relleno)',326],['Thriller Bark',337],['Isla Spa (relleno)',382],['Archipiélago Sabaody',385],['Amazon Lily',406],['Impel Down',422],['Marineford',457],['Post-Guerra',490],['Regreso a Sabaody',517],['Isla Gyojin',523],['La ambición de Z (relleno)',575],
+  ['Punk Hazard',579],['Rescate de Caesar (relleno)',626],['Dressrosa',629],['Mina de plata (relleno)',747],['Zou',751],['Novato de la Marina (relleno)',780],['Whole Cake Island',783],['Reverie',878],['País de Wano',890],['Egghead',1086],['Elbaf',1156]]};
+const ARCS={21:OP,[-21]:OP};
+const arcAt=(x,i)=>{const A=ARCS[x.id];if(!A)return null;const a=A.arcs.find(r=>r[1]===i);return a?a[0]:null};
 function splitBy(counts,labels,start,n){
   let c=0; const ps=[];
   counts.forEach((len,k)=>{const s0=c,s1=c+len;c=s1;const A=Math.max(1,s0-start+1),Bb=Math.min(n,s1-start);if(Bb>=A)ps.push({a:A,b:Bb,label:labels[k]})});
@@ -661,8 +670,13 @@ function splitBy(counts,labels,start,n){
 }
 function partsOf(x,n){
   if(n<=60)return null;
+  const A=ARCS[x.id];
+  if(A){const ps=A.sagas.filter(s=>s[1]<=n).map((s,k,arr)=>{const b=Math.min(n,(arr[k+1]?.[1]||n+1)-1);
+      const arcs=A.arcs.filter(r=>r[1]>=s[1]&&r[1]<=b&&!/relleno/.test(r[0])).map(r=>r[0]);
+      return {a:s[1],b,label:'Saga '+(k+1)+' · '+s[0],sub:arcs.join(', ')}});return ps}
   const tm=cur.tv?.s[x.id], td=cur.fr&&TV[cur.fr.root];
-  if(tm&&td?.sc?.length){const ps=splitBy(td.sc.map(s=>s.c),td.sc.map(s=>'Temporada '+s.n+(s.name&&!/^season\s*\d+$/i.test(s.name)?' · '+s.name:'')),tm.start,n);if(ps)return ps}
+  if(tm&&td?.sc?.length){const yrs=td.sc.every(s=>s.n>1900);
+    const ps=splitBy(td.sc.map(s=>s.c),td.sc.map((s,k)=>(yrs?'Temporada '+(k+1)+' · '+s.n:'Temporada '+s.n)+(s.name&&!/^(season\s*\d+|#?\d+\s*[-–]\s*#?\d+)$/i.test(s.name.trim())?' · '+s.name:'')),tm.start,n);if(ps)return ps}
   if(cur.tvLoading&&!td)return [{a:1,b:n,label:'Cargando temporadas…'}];
   const m=cur.im?.s[x.id], d=cur.fr&&IM[cur.fr.root]?.data;
   if(m&&m.start!=null&&d?.sc?.length){
@@ -685,7 +699,7 @@ function seasonHTML(x,e,root){
     <div class="prog"><div class="n">Ep. <b>${ep}</b> / ${tot||n}${x.airing&&x.aired?` <small>(${x.aired} emitidos)</small>`:''}</div></div>
     <div class="pbar"><i style="width:${Math.min(100,ep/(tot||n)*100)}%"></i></div>
     ${parts.map((p,k)=>{const pk=key+':'+p.a, open=openSea.has(pk), len=p.b-p.a+1, done=Math.max(0,Math.min(ep,p.b)-p.a+1), nr=rk.filter(i=>i>=p.a&&i<=p.b).length;
-      return `<details class="part" data-sid="${pk}" data-xid="${x.id}" data-a="${p.a}" data-b="${p.b}" ${open?'open':''}><summary><div><b>${esc(p.label||'Episodios '+p.a+'–'+p.b)}</b><small>${p.label?'Ep. '+p.a+'–'+p.b+' · ':''}${done===len?'✓ vista':done+' / '+len+' vistos'}${nr?' · '+nr+' valorados':''}</small></div>${IB(rangeAvg(x,p.a,p.b))}<span class="arr">▾</span></summary>
+      return `<details class="part" data-sid="${pk}" data-xid="${x.id}" data-a="${p.a}" data-b="${p.b}" ${open?'open':''}><summary><div><b>${esc(p.label||'Episodios '+p.a+'–'+p.b)}</b><small>${p.sub?esc(p.sub)+'<br>':''}${p.label?'Ep. '+p.a+'–'+p.b+' · ':''}${done===len?'✓ vista':done+' / '+len+' vistos'}${nr?' · '+nr+' valorados':''}</small></div>${IB(rangeAvg(x,p.a,p.b))}<span class="arr">▾</span></summary>
       ${open?`<div class="prog"><div class="n">${done} / ${len}</div><div class="step"><button data-pp="${x.id}" data-a="${p.a}" data-b="${p.b}" data-d="-1" aria-label="Quitar un episodio">−</button><button data-pp="${x.id}" data-a="${p.a}" data-b="${p.b}" data-d="1" aria-label="He visto otro episodio">+</button><button data-pp="${x.id}" data-a="${p.a}" data-b="${p.b}" data-d="0" aria-label="Temporada completa">✓</button></div></div>${epRows(x,ss,p.a,p.b,pk)}`:''}</details>`}).join('')}
   </div>`;
   }
