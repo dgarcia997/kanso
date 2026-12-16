@@ -659,6 +659,9 @@ const OP={sagas:[['East Blue',1],['Alabasta',62],['Isla del Cielo',136],['Water 
   ['Ice Hunter (relleno)',326],['Thriller Bark',337],['Isla Spa (relleno)',382],['Archipiélago Sabaody',385],['Amazon Lily',406],['Impel Down',422],['Marineford',457],['Post-Guerra',490],['Regreso a Sabaody',517],['Isla Gyojin',523],['La ambición de Z (relleno)',575],
   ['Punk Hazard',579],['Rescate de Caesar (relleno)',626],['Dressrosa',629],['Mina de plata (relleno)',747],['Zou',751],['Novato de la Marina (relleno)',780],['Whole Cake Island',783],['Reverie',878],['País de Wano',890],['Egghead',1086],['Elbaf',1156]]};
 const ARCS={21:OP,[-21]:OP};
+const SPK='kanso.split'; let SPL={};
+try{SPL=JSON.parse(localStorage.getItem(SPK)||'{}')||{}}catch(e){}
+const saveSPL=()=>{try{localStorage.setItem(SPK,JSON.stringify(SPL))}catch(e){}};
 const arcAt=(x,i)=>{const A=ARCS[x.id];if(!A)return null;const a=A.arcs.find(r=>r[1]===i);return a?a[0]:null};
 function splitBy(counts,labels,start,n){
   let c=0; const ps=[];
@@ -669,6 +672,8 @@ function splitBy(counts,labels,start,n){
   return ps;
 }
 function partsOf(x,n){
+  const cs=SPL[x.id];
+  if(cs?.length){const ps=splitBy(cs,cs.map((_,k)=>'Temporada '+(k+1)),0,n);if(ps)return ps}
   if(n<=60)return null;
   const A=ARCS[x.id];
   if(A){const ps=A.sagas.filter(s=>s[1]<=n).map((s,k,arr)=>{const b=Math.min(n,(arr[k+1]?.[1]||n+1)-1);
@@ -684,7 +689,16 @@ function partsOf(x,n){
     d.sc.forEach((len,k)=>{const s0=c,s1=c+len;c=s1;const A=Math.max(1,s0-m.start+1),Bb=Math.min(n,s1-m.start);if(Bb>=A)ps.push({a:A,b:Bb,label:'Temporada '+(k+1)})});
     if(ps.length>=2){ if(ps[0].a>1)ps.unshift({a:1,b:ps[0].a-1,label:'Inicio'}); const L=ps[ps.length-1]; if(L.b<n)ps.push({a:L.b+1,b:n,label:'Episodios recientes'}); return ps; }
   }
+  if(n<=150)return null;
   const ps=[]; for(let A=1;A<=n;A+=50)ps.push({a:A,b:Math.min(n,A+49),label:''}); return ps;
+}
+function splitHTML(x,n){
+  if(n<20||ARCS[x.id])return '';
+  const cs=SPL[x.id]||[];
+  return `<details class="imfix" style="margin:10px 0 0"><summary>Cambiar la división en temporadas</summary>
+    <p>Escribe cuántos episodios tiene cada temporada, separados por comas. Ejemplo para ${n} episodios: ${esc(Array.from({length:Math.ceil(n/13)},(_,k)=>Math.min(13,n-k*13)).join(', '))}</p>
+    <input id="spl-${x.id}" inputmode="text" value="${esc(cs.join(', '))}" placeholder="13, 13, 13, 13, 12" autocapitalize="off" spellcheck="false">
+    <div class="btns"><button class="btn pri" data-splsave="${x.id}" data-n="${n}">Guardar</button>${cs.length?`<button class="btn" data-spldel="${x.id}">Quitar</button>`:''}</div></details>`;
 }
 function seasonHTML(x,e,root){
   const ss=e.seasons?.[x.id]||{}, ep=ss.ep||0, er=ss.er||{}, rk=Object.keys(er), tot=x.episodes||0, key=String(x.id);
@@ -701,6 +715,7 @@ function seasonHTML(x,e,root){
     ${parts.map((p,k)=>{const pk=key+':'+p.a, open=openSea.has(pk), len=p.b-p.a+1, done=Math.max(0,Math.min(ep,p.b)-p.a+1), nr=rk.filter(i=>i>=p.a&&i<=p.b).length;
       return `<details class="part" data-sid="${pk}" data-xid="${x.id}" data-a="${p.a}" data-b="${p.b}" ${open?'open':''}><summary><div><b>${esc(p.label||'Episodios '+p.a+'–'+p.b)}</b><small>${p.sub?esc(p.sub)+'<br>':''}${p.label?'Ep. '+p.a+'–'+p.b+' · ':''}${done===len?'✓ vista':done+' / '+len+' vistos'}${nr?' · '+nr+' valorados':''}</small></div>${IB(rangeAvg(x,p.a,p.b))}<span class="arr">▾</span></summary>
       ${open?`<div class="prog"><div class="n">${done} / ${len}</div><div class="step"><button data-pp="${x.id}" data-a="${p.a}" data-b="${p.b}" data-d="-1" aria-label="Quitar un episodio">−</button><button data-pp="${x.id}" data-a="${p.a}" data-b="${p.b}" data-d="1" aria-label="He visto otro episodio">+</button><button data-pp="${x.id}" data-a="${p.a}" data-b="${p.b}" data-d="0" aria-label="Temporada completa">✓</button></div></div>${epRows(x,ss,p.a,p.b,pk)}`:''}</details>`}).join('')}
+    ${splitHTML(x,n)}
   </div>`;
   }
   const open=openSea.has(key);
@@ -709,6 +724,7 @@ function seasonHTML(x,e,root){
       <div class="step"><button data-sp="${x.id}" data-d="-1" aria-label="Quitar un episodio">−</button><button data-sp="${x.id}" data-d="1" aria-label="He visto otro episodio">+</button>${tot?`<button data-sfull="${x.id}" aria-label="Temporada completa">✓</button>`:''}</div></div>
     ${tot?`<div class="pbar"><i style="width:${Math.min(100,ep/tot*100)}%"></i></div>`:''}
     <details class="eps" data-sid="${key}" data-xid="${x.id}" data-a="1" data-b="${n}" ${open?'open':''}><summary><div>Valorar capítulos${rk.length?`<br><small>${rk.length} valorados · media ${avgTxt(er)} ★</small>`:''}</div><span>▾</span></summary>${open?epRows(x,ss,1,n,key):''}</details>
+    ${splitHTML(x,n)}
   </div>`;
 }
 function imfixHTML(fr){
@@ -807,6 +823,12 @@ $('#pn').addEventListener('click',ev=>{
   const T=ev.target;
   if(T.closest('[data-x]'))return closeSheet();
   const tb=T.closest('[data-tab]'); if(tb){tab=tb.dataset.tab;rerender();return}
+  const sb=T.closest('[data-splsave]'), sd=T.closest('[data-spldel]');
+  if(sb){const id=sb.dataset.splsave,n=+sb.dataset.n,v=($('#spl-'+id).value.match(/\d+/g)||[]).map(Number).filter(c=>c>0);
+    if(v.length&&v.reduce((s,c)=>s+c,0)>n+0){toast('Esos números suman más de '+n+' episodios');return}
+    if(v.length<2){toast('Pon al menos dos temporadas');return}
+    SPL[id]=v;saveSPL();openSea=new Set();rerender();toast('División guardada');return}
+  if(sd){delete SPL[sd.dataset.spldel];saveSPL();openSea=new Set();rerender();return}
   if(T.closest('[data-orig]')){showOrig=!showOrig;rerender();return}
   if(T.closest('[data-imsave]')&&cur?.fr){const r=cur.fr.root,rec=IM[r]||{},idv=($('#imId').value.match(/tt\d+/)||[''])[0];
     rec.fix={id:idv,off:Math.max(0,parseInt($('#imOff').value)||0)}; if(rec.data)rec.data.fixid='\u0000'; IM[r]=rec; saveIM(); cur.im=null; rerender(); loadImdb(); return}
