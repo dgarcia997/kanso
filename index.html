@@ -296,6 +296,11 @@ nav.tabs button.on{color:var(--acc)}
 .fav.on{color:var(--acc);font-weight:800}
 .desc{padding:0 16px;font-size:15px;color:var(--ink2);white-space:pre-line}
 .ext{display:block;padding:14px 16px 0;color:var(--mute);font-size:13px}
+.where{margin-top:14px}.where>b{font-size:14px}
+.wl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.wl a{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:20px;background:var(--bg3);color:var(--ink);text-decoration:none;font-size:14px;font-weight:800}
+.wl a i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.wl a small{font-weight:500;color:var(--mute)}
 .authov{position:fixed;inset:0;z-index:12;background:var(--bg);overflow-y:auto;padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 30px)}
 .authov .in{max-width:420px;margin:0 auto}
 .authov h2{font-size:30px;margin:8px 0 6px}.authov h2 i{font-style:normal;color:var(--acc)}
@@ -462,7 +467,7 @@ const FIELDS='id title{romaji english} coverImage{large} startDate{year} seasonY
 const Q_LIST=`query($page:Int,$search:String,$sort:[MediaSort],$genre:String,$status:MediaStatus,$notYet:MediaStatus,$season:MediaSeason,$seasonYear:Int){Page(page:$page,perPage:30){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,search:$search,sort:$sort,genre:$genre,status:$status,status_not:$notYet,season:$season,seasonYear:$seasonYear){${FIELDS}}}}`;
 const NODE='id idMal type format episodes duration status title{romaji english} coverImage{large} startDate{year month day} seasonYear nextAiringEpisode{episode airingAt}';
 const Q_FR=`query($id:Int){Media(id:$id){${NODE} relations{edges{relationType node{${NODE} relations{edges{relationType node{id type}}}}}}}}`;
-const Q_ROOT=`query($id:Int){Media(id:$id){id title{romaji english native} bannerImage coverImage{large color} description genres averageScore studios(isMain:true){nodes{name}} siteUrl}}`;
+const Q_ROOT=`query($id:Int){Media(id:$id){id title{romaji english native} bannerImage coverImage{large color} description genres averageScore studios(isMain:true){nodes{name}} siteUrl externalLinks{site url type language color isDisabled}}}`;
 
 /* ---------- franquicias: une temporadas por precuela/secuela ---------- */
 const info=n=>({id:n.id,idMal:n.idMal||0,dur:n.duration||0,title:n.title?.english||n.title?.romaji||'',romaji:n.title?.romaji||'',cover:n.coverImage?.large||'',year:n.startDate?.year||n.seasonYear||'',
@@ -493,7 +498,7 @@ const parseDur=s=>{const h=/(\d+)\s*hr/.exec(s||''),m=/(\d+)\s*min/.exec(s||'');
 const jInfo=a=>{const m=fromJ(a);return {id:m.id,idMal:a.mal_id,dur:parseDur(a.duration),title:m.title.english,romaji:m.title.romaji,cover:m.coverImage.large,year:m.startDate.year||'',
   d:[m.startDate.year||9999,m.startDate.month||13,m.startDate.day||32],format:m.format,episodes:m.episodes,aired:0,airing:m.status!=='FINISHED',upcoming:m.status==='NOT_YET_RELEASED',
   links:(a.relations||[]).filter(r=>r.relation==='Prequel'||r.relation==='Sequel').flatMap(r=>(r.entry||[]).filter(x=>x.type==='anime').map(x=>-x.mal_id))}};
-const toR=(a,id)=>({id,_mal:true,title:{native:a.title_japanese},bannerImage:null,coverImage:{large:a.images?.webp?.large_image_url||a.images?.jpg?.large_image_url},
+const toR=(a,id)=>({id,_mal:true,externalLinks:(a.streaming||[]).map(s=>({site:s.name,url:s.url,type:'STREAMING'})),title:{native:a.title_japanese},bannerImage:null,coverImage:{large:a.images?.webp?.large_image_url||a.images?.jpg?.large_image_url},
   description:a.synopsis||'',genres:(a.genres||[]).map(g=>g.name),averageScore:a.score||null,studios:{nodes:(a.studios||[]).map(s=>({name:s.name}))},siteUrl:a.url});
 async function resolveFrJ(id){
   const c=FC.m[id]&&FC.r[FC.m[id]];
@@ -1087,6 +1092,14 @@ async function loadImdb(){
   try{const d=await imdbFor(fr); if(cur?.id!==id)return; cur.im=imdbMap(fr,d); rerender();}
   catch(e){toast(e.message==='KEY'?'La clave de OMDb no funciona':e.message==='LIMIT'?'Límite diario de OMDb alcanzado':'No se pudieron cargar las notas de IMDb')}
 }
+function whereHTML(R){
+  if(!R)return '';
+  const seen=new Set(), L=(R.externalLinks||[]).filter(l=>l.type==='STREAMING'&&!l.isDisabled&&/^https?:\/\//.test(l.url||'')&&!seen.has(l.site)&&seen.add(l.site));
+  if(!L.length)return `<div class="where"><b>Dónde verlo</b><p class="note" style="margin:4px 0 0">No hay plataformas registradas para este anime.</p></div>`;
+  return `<div class="where"><b>Dónde verlo</b><div class="wl">${L.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener" style="--c:${/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'var(--mute)'}"><i></i>${esc(l.site)}${l.language&&!/japanese/i.test(l.language)?` <small>${esc(LANG[l.language]||l.language)}</small>`:''}</a>`).join('')}</div>
+    <p class="note" style="margin:6px 0 0">Según AniList. La disponibilidad puede variar en tu país.</p></div>`;
+}
+const LANG={Spanish:'español',English:'inglés',Portuguese:'portugués',French:'francés',German:'alemán',Italian:'italiano',Korean:'coreano',Chinese:'chino'};
 function sheetHTML(){
   const fr=cur.fr, R=cur.R, t=cur.tmp, ch=(fr?.chain||[]).filter(x=>!x.upcoming);
   const root=fr?fr.chain.find(x=>x.id===fr.root)||ch[0]:null;
@@ -1111,6 +1124,7 @@ function sheetHTML(){
       ${totEp?`<div class="pbar"><i style="width:${Math.min(100,seenEp/totEp*100)}%"></i></div>`:''}
       ${allDone&&e.status!=='visto'?`<div class="done">¡Lo has terminado todo! <button data-fin>Marcar como visto</button></div>`:''}
       ${!allDone&&e.status!=='visto'&&next?`<div class="cont"><span>Siguiente: <b>${esc(ch.length>1?short(next,root):'')}</b>${next.format==='MOVIE'||next.episodes===1?'':' Ep. '+((e.seasons?.[next.id]?.ep||0)+1)}</span><button data-sp="${next.id}" data-d="1">+1 visto</button></div>`:''}
+      ${whereHTML(R)}
       <button class="fav ${e.fav?'on':''}" data-fav>${e.fav?'♥ En favoritos':'♡ Añadir a favoritos'}</button>
       ${e.status==='visto'?`<div class="field"><label for="fd">Terminado el</label><input type="date" id="fd" value="${esc(e.date||'')}" max="${today()}"></div>`:''}
       <div class="field"><label for="rv2">Tu reseña</label><textarea id="rv2" placeholder="¿Qué te ha parecido?">${esc(e.review||'')}</textarea></div>
