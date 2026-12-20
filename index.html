@@ -1129,14 +1129,14 @@ async function loadWhere(){
   const id=cur?.id, fr=cur?.fr; if(!fr||!tmdbKey)return;
   let w=WP[fr.root];
   const empty=w&&!['flatrate','free','ads','rent','buy'].some(k=>w.es?.[k]?.length);
-  if(!w||!w.m&&!w.fix||Date.now()-w.t>(empty?6*3600e3:3*864e5)||w.force){
+  if(!w||w.v!==2||!w.m&&!w.fix||Date.now()-w.t>(empty?6*3600e3:3*864e5)){
     cur.wpLoading=true; rerender();
     try{const fix=WP[fr.root]?.fix; let m=null, es=null;
       const cands=fix?[fix]:await tmdbCands(fr);
       for(const c of cands){const p=await tmdb(`/${c.type}/${c.id}/watch/providers`),e=p.results?.ES||{};
         if(!m){m=c;es=e}
         if(['flatrate','free','ads','rent','buy'].some(k=>e[k]?.length)){m=c;es=e;break}}
-      w={t:Date.now(),m,es,fix};WP[fr.root]=w;saveWP();
+      w={v:2,t:Date.now(),m,es,fix};WP[fr.root]=w;saveWP();
     }catch(e){if(cur?.id===id){cur.wpLoading=false;cur.wpErr=e.message==='KEY'?'Tu clave de TMDB no funciona. Revísala en Perfil.':'No se pudo consultar dónde verlo.';rerender()}return}
   }
   if(cur?.id!==id)return; cur.wpLoading=false; cur.wp=w; rerender();
