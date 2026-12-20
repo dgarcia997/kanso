@@ -185,6 +185,43 @@ nav.tabs button.on{color:var(--acc)}
     <div id="calBody"></div>
   </section>
 
+  <section class="view" id="v-social">
+<style>
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;background:var(--c,#7a5cff);text-transform:uppercase}
+.av.big{width:72px;height:72px;font-size:30px}
+.urow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bg3);width:100%;text-align:left}
+.urow:last-child{border:0}.urow .nm{flex:1;min-width:0;font-weight:800}.urow .nm small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.fbtn{flex:none;height:36px;padding:0 14px;border-radius:18px;font-size:13px;font-weight:800;background:var(--acc);color:#fff}
+.fbtn.on{background:var(--bg3);color:var(--ink)}.fbtn.pend{background:var(--bg3);color:var(--mute)}
+.avs{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}.avs::-webkit-scrollbar{display:none}
+.avs button{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);overflow:hidden}
+.avs button span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actv{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bg3);width:100%;text-align:left}
+.actv:last-child{border:0}.actv .tx{flex:1;min-width:0;font-size:14px;line-height:1.35}.actv .tx small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.actv .tx .st{color:var(--gold)}.actv img{width:40px;height:58px;border-radius:6px;object-fit:cover;flex:none;background:var(--bg3)}
+.lock{font-size:12px;color:var(--mute)}
+#uprof{position:fixed;inset:0;z-index:9;background:var(--bg);overflow-y:auto;padding-bottom:calc(var(--sb) + 30px)}
+#uprof .uh{display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(var(--st) + 20px) 16px 10px;text-align:center;position:relative}
+#uprof .uh h2{font-size:24px}#uprof .x{position:absolute;right:12px;top:calc(var(--st) + 10px);width:44px;height:44px;border-radius:50%;background:var(--bg2);font-size:22px}
+#uprof .cnts{display:flex;gap:22px;justify-content:center;margin:4px 0 8px}#uprof .cnts b{display:block;font-size:18px}#uprof .cnts span{font-size:12px;color:var(--mute)}
+#uprof .ub{padding:0 16px}
+.rvw{padding:10px 0;border-bottom:1px solid var(--bg3)}.rvw:last-child{border:0}
+.rvw .hd{display:flex;align-items:center;gap:8px;font-size:14px}.rvw .hd .st{color:var(--gold)}
+.rvw p{margin:6px 0 0;font-size:14px;white-space:pre-line}
+.rvw .spo{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--bg3);color:var(--mute);font-size:13px}
+.rvw .lk{margin-top:6px;height:32px;padding:0 10px;border-radius:16px;background:var(--bg3);font-size:13px}.rvw .lk.on{color:var(--acc);font-weight:800}
+.rwrow{display:flex;align-items:center;gap:8px;margin-top:8px}.rwrow>span{width:4.5em;font-size:13px;color:var(--mute);flex:none}
+.rwrow input{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--bg3);background:var(--bg);padding:0 8px;font-size:15px}
+.rwrow .stars.sm svg{width:22px;height:22px}.rwrow button.del{width:36px;height:36px;border-radius:50%;background:var(--bg3);flex:none}
+.field label.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}.field label.chk input{width:22px;height:22px;flex:none;margin:0}
+.mbars{display:flex;align-items:flex-end;gap:5px;height:120px}.mbars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.mbars i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--watch);min-height:2px}.mbars small{font-size:10px;color:var(--mute);margin-top:4px}.mbars b{font-size:10px;color:var(--mute)}
+.gy{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}.gy>b{width:3em}.gy span{font-size:12px;padding:3px 9px;border-radius:12px;background:var(--bg3)}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}.vs div{background:var(--bg3);border-radius:12px;padding:10px;text-align:center}.vs b{display:block;font-size:24px}.vs span{font-size:12px;color:var(--mute)}
+</style>
+    <div id="socBody"></div>
+  </section>
+
   <section class="view" id="v-profile">
 <style>
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 22px}
@@ -229,6 +266,7 @@ nav.tabs button.on{color:var(--acc)}
     <div class="box" id="acctBox"></div>
     <div class="box yr" id="yearBox"></div>
     <div class="box"><h2>Tus notas</h2><div class="hist" id="hist"></div></div>
+    <div class="box" id="chartsBox"></div>
     <div class="box"><h2>Géneros que más ves</h2><div class="bars" id="genres"></div></div>
     <div class="box"><h2>Diario</h2><ul class="recent" id="recent"></ul></div>
     <div class="box"><h2>Compartir con amigos</h2>
@@ -396,6 +434,7 @@ nav.tabs button.on{color:var(--acc)}
   <button class="on" data-v="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Explorar</button>
   <button data-v="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="6" height="18" rx="1"/><rect x="14" y="3" width="6" height="18" rx="1"/></svg>Mis listas</button>
   <button data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario<i class="ndot" id="calDot" hidden></i></button>
+  <button data-v="social"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.1 4.4 1.8 5 4.9"/></svg>Social<i class="ndot" id="socDot" hidden></i></button>
   <button data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Perfil</button>
 </nav>
 
@@ -411,7 +450,7 @@ const GEN={Action:'Acción',Adventure:'Aventura',Comedy:'Comedia',Drama:'Drama',
 const SER=new Set(['TV','TV_SHORT','ONA']), LINK=new Set(['PREQUEL','SEQUEL']);
 
 /* ---------- almacenamiento ---------- */
-let db={}, FC={m:{},r:{}}, idx={};
+let db={}, FC={m:{},r:{}}, idx={}, SOC={fol:[],fers:[],reqs:[],names:{},priv:false,feed:[],t:0,q:'',res:[]};
 try{db=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){db={}}
 try{FC=JSON.parse(localStorage.getItem(FKEY)||'null')||FC}catch(e){}
 const reidx=()=>{idx={};for(const e of Object.values(db))(e.chain||[e.id]).forEach(i=>idx[i]=e.id)};
@@ -558,7 +597,7 @@ function migrate(fr){
 function meta(fr,R,e){
   const root=fr.chain.find(x=>x.id===fr.root)||fr.chain[0];
   return {id:fr.root,title:root.title,romaji:root.romaji,cover:R?.coverImage?.large||root.cover,year:root.year,format:root.format,
-    genres:R?.genres||e?.genres||[],episodes:fr.chain.filter(x=>!x.upcoming).reduce((s,x)=>s+(x.episodes||0),0),chain:fr.chain.map(x=>x.id),ns:fr.chain.length,durs:Object.fromEntries(fr.chain.filter(x=>x.dur).map(x=>[x.id,x.dur]))};
+    genres:R?.genres||e?.genres||[],episodes:fr.chain.filter(x=>!x.upcoming).reduce((s,x)=>s+(x.episodes||0),0),chain:fr.chain.map(x=>x.id),ns:fr.chain.length,durs:Object.fromEntries(fr.chain.filter(x=>x.dur).map(x=>[x.id,x.dur])),as:(R?.averageScore?(R._mal?R.averageScore*10:R.averageScore):0)||e?.as||0};
 }
 
 /* ---------- traducción de sinopsis ---------- */
@@ -681,7 +720,7 @@ $('#okSave').addEventListener('click',async()=>{
   if(!k){omdbKey='';try{localStorage.removeItem(OKEY)}catch(e){};note.textContent='Clave borrada.';return}
   note.textContent='Comprobando…';
   try{const r=await omdb({i:'tt0944947'},k); if(!r)throw new Error('KEY');
-    omdbKey=k;try{localStorage.setItem(OKEY,k)}catch(e){} note.textContent='✓ Clave activa. Abre cualquier anime para ver sus notas de IMDb.';}
+    omdbKey=k;try{localStorage.setItem(OKEY,k)}catch(e){};pushKeys(); note.textContent='✓ Clave activa. Abre cualquier anime para ver sus notas de IMDb.';}
   catch(e){note.textContent=e.message==='LIMIT'?'Has llegado al límite diario de OMDb. Prueba mañana.':navigator.onLine?'Esa clave no funciona. ¿Has pulsado el enlace de activación del correo?':'Sin conexión.'}
 });
 
@@ -838,8 +877,10 @@ async function quickSet(id,fn){
   const fr=id<0?await resolveFrJ(id).catch(()=>null)||await frFor(id):await frFor(id); migrate(fr);
   const e=db[fr.root]||{id:fr.root,seasons:{}}; Object.assign(e,meta(fr,null,e)); e.seasons=e.seasons||{};
   if(!e.genres?.length)e.genres=(EXTRA[fr.root]||EXTRA[id]||{}).genres||[];
+  const prev=JSON.parse(JSON.stringify(db[fr.root]||{}));
   fn(e,fr);
   e.updated=Date.now();
+  setTimeout(()=>{try{actDiff(prev,e)}catch(_){}},0);
   for(const k of Object.keys(e.seasons)){const s=e.seasons[k];if(!s.ep&&!s.rating&&!Object.keys(s.er||{}).length)delete e.seasons[k]}
   if(!e.status&&!e.rating&&!e.review&&!e.fav&&!Object.keys(e.seasons).length)delete db[e.id];else db[e.id]=e;
   save(); refresh(); return e;
@@ -963,9 +1004,10 @@ function drawProfile(){
   const g={}; seen.forEach(x=>(x.genres||[]).forEach(k=>g[k]=(g[k]||0)+1));
   const gs=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,6), gm=gs[0]?.[1]||1;
   $('#genres').innerHTML=gs.length?gs.map(([k,n])=>`<div class="row"><span>${esc(GEN[k]||k)}</span><i style="width:${n/gm*100}%"></i><span>${n}</span></div>`).join(''):'<p class="note">Marca animes como vistos para ver tus géneros.</p>';
-  const rec=seen.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
-  drawYear();
-  $('#recent').innerHTML=rec.length?rec.map(x=>`<li data-id="${esc(x.id)}"><img src="${esc(x.cover)}" alt="" loading="lazy"><div><div>${esc(x.title)}</div><div class="d">${esc(new Date(x.date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}))} ${x.rating?'· <span style="color:var(--gold)">'+stars(x.rating)+'</span>':''}</div></div></li>`).join(''):'<li class="note">Cuando termines un anime aparecerá aquí con su fecha.</li>';
+  const dia=[];all.forEach(x=>{if(x.status==='visto'&&x.date)dia.push({x,date:x.date,rating:x.rating,n:1});(x.rewatches||[]).forEach((r,i)=>r.date&&dia.push({x,date:r.date,rating:r.rating,n:i+2}))});
+  const rec=dia.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+  drawYear(); drawCharts();
+  $('#recent').innerHTML=rec.length?rec.map(o=>`<li data-id="${esc(o.x.id)}"><img src="${esc(o.x.cover)}" alt="" loading="lazy"><div><div>${esc(o.x.title)}${o.n>1?` <small style="color:var(--mute)">(${o.n}ª vez)</small>`:''}</div><div class="d">${esc(new Date(o.date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}))} ${o.rating?'· <span style="color:var(--gold)">'+stars(o.rating)+'</span>':''}</div></div></li>`).join(''):'<li class="note">Cuando termines un anime aparecerá aquí con su fecha.</li>';
 }
 $('#recent').addEventListener('click',e=>{const li=e.target.closest('[data-id]');if(li)openSheet(+li.dataset.id)});
 
@@ -1161,7 +1203,7 @@ $('#tkSave').addEventListener('click',async()=>{
   const k=$('#tkey').value.trim(),n=$('#tkNote');
   if(!k){tmdbKey='';try{localStorage.removeItem(TKK)}catch(e){};n.textContent='Clave borrada.';return}
   n.textContent='Comprobando…';
-  try{await tmdb('/configuration',{},k);tmdbKey=k;try{localStorage.setItem(TKK,k)}catch(e){};n.textContent='✓ Clave activa. Abre cualquier anime para ver dónde está en España.'}
+  try{await tmdb('/configuration',{},k);tmdbKey=k;try{localStorage.setItem(TKK,k)}catch(e){};pushKeys();n.textContent='✓ Clave activa. Abre cualquier anime para ver dónde está en España.'}
   catch(e){n.textContent=e.message==='KEY'?'Esa clave no funciona. Copia la «Clave de la API» (o el «Token de lectura»).':'No se pudo comprobar. Revisa tu conexión.'}
 });
 function whereHTML(R){
@@ -1202,8 +1244,10 @@ function sheetHTML(){
       ${!allDone&&e.status!=='visto'&&next?`<div class="cont"><span>Siguiente: <b>${esc(ch.length>1?short(next,root):'')}</b>${next.format==='MOVIE'||next.episodes===1?'':' Ep. '+((e.seasons?.[next.id]?.ep||0)+1)}</span><button data-sp="${next.id}" data-d="1">+1 visto</button></div>`:''}
       ${whereHTML(R)}
       <button class="fav ${e.fav?'on':''}" data-fav>${e.fav?'♥ En favoritos':'♡ Añadir a favoritos'}</button>
-      ${e.status==='visto'?`<div class="field"><label for="fd">Terminado el</label><input type="date" id="fd" value="${esc(e.date||'')}" max="${today()}"></div>`:''}
-      <div class="field"><label for="rv2">Tu reseña</label><textarea id="rv2" placeholder="¿Qué te ha parecido?">${esc(e.review||'')}</textarea></div>
+      ${e.status==='visto'?`<div class="field"><label for="fd">Terminado el</label><input type="date" id="fd" value="${esc(e.date||'')}" max="${today()}"></div>${rwHTML(e)}`:''}
+      <div class="field"><label for="rv2">Tu reseña</label><textarea id="rv2" placeholder="¿Qué te ha parecido?">${esc(e.review||'')}</textarea>
+        <label class="chk"><input type="checkbox" id="rvsp" ${e.spoiler?'checked':''}> Contiene spoilers</label>${myLikesHTML()}</div>
+      ${friendRevHTML()}
     </div>
     ${desc&&cur.es?`<div class="trn"><span>${showOrig?'Sinopsis original (inglés)':'Traducción automática'}</span><button data-orig>${showOrig?'Ver en español':'Ver original'}</button></div>`:''}
     <div class="desc">${desc?esc(cur.es&&!showOrig?cur.es:desc):R?'':'Cargando sinopsis…'}</div>
@@ -1224,6 +1268,7 @@ async function openSheet(id){
   try{ const fr=id<0?await resolveFrJ(id):await resolveFr(id); if(cur?.id!==id)return; cur.fr=fr; migrate(fr); rerender(); }
   catch(err){ if(cur?.id!==id)return; const t=cur.tmp; cur.fr={root:id,chain:[{id,title:t.title,romaji:t.romaji,cover:t.cover,year:t.year,format:t.format,episodes:t.episodes,aired:0,airing:false}]}; rerender(); toast('No se pudieron cargar las temporadas'); }
   (async()=>{await loadImdb();loadWhere();await loadTV()})();
+  loadRevs();
   const setR=Rr=>{if(cur?.id!==id||!Rr)return; cur.R=Rr; trDesc(); if(db[cur.fr.root]){Object.assign(db[cur.fr.root],meta(cur.fr,cur.R,db[cur.fr.root]));save()} rerender()};
   const rt=cur.fr.root, rinfo=cur.fr.chain.find(x=>x.id===rt);
   try{
@@ -1233,12 +1278,13 @@ async function openSheet(id){
 }
 function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';cur=null;refresh()}
 function rerender(){if(!cur)return;const y=$('#pn').scrollTop;$('#pn').innerHTML=sheetHTML();$('#pn').scrollTop=y}
-function ent(){const fr=cur.fr, e=db[fr.root]||{id:fr.root,seasons:{}}; Object.assign(e,meta(fr,cur.R,e)); e.seasons=e.seasons||{}; return e}
+function ent(){const fr=cur.fr; cur.prev=JSON.stringify(db[fr.root]||{}); const e=db[fr.root]||{id:fr.root,seasons:{}}; Object.assign(e,meta(fr,cur.R,e)); e.seasons=e.seasons||{}; return e}
 function commit(e){
   for(const k of Object.keys(e.seasons)){const s=e.seasons[k];if(s.er&&!Object.keys(s.er).length)delete s.er;if(!s.ep&&!s.rating&&!s.er)delete e.seasons[k]}
   e.updated=Date.now();
-  if(!e.status&&!e.rating&&!e.review&&!e.fav&&!Object.keys(e.seasons).length) delete db[e.id]; else db[e.id]=e;
+  if(!e.status&&!e.rating&&!e.review&&!e.fav&&!Object.keys(e.seasons).length&&!(e.rewatches||[]).length) delete db[e.id]; else db[e.id]=e;
   save(); rerender();
+  try{actDiff(JSON.parse(cur?.prev||'{}'),e)}catch(_){}
 }
 const fillAll=e=>{for(const x of cur.fr.chain) if(x.episodes&&!x.upcoming) e.seasons[x.id]={...(e.seasons[x.id]||{}),ep:x.episodes}};
 const startWatching=e=>{if(!e.status)e.status='viendo'};
@@ -1257,6 +1303,10 @@ $('#pn').addEventListener('click',ev=>{
   if(T.closest('[data-tmfix]')&&cur?.fr){const m=/themoviedb\.org\/(tv|movie)\/(\d+)/.exec($('#tmFix').value||'');if(!m)return toast('Pega un enlace de themoviedb.org/tv/… o /movie/…');
     WP[cur.fr.root]={t:0,fix:{type:m[1],id:+m[2],name:'ficha elegida a mano'}};saveWP();cur.wp=null;loadWhere();return}
   if(T.closest('[data-tmre]')&&cur?.fr){delete WP[cur.fr.root];saveWP();cur.wp=null;cur.wpErr='';loadWhere();return}
+  if(T.closest('[data-rwadd]')&&cur?.fr){const e=ent();e.rewatches=[...(e.rewatches||[]),{date:today(),rating:0}];return commit(e)}
+  const rd=T.closest('[data-rwdel]');if(rd&&cur?.fr){const e=ent();e.rewatches=(e.rewatches||[]).filter((_,i)=>i!==+rd.dataset.rwdel);return commit(e)}
+  const lk=T.closest('[data-like]');if(lk){return toggleLike(lk.dataset.like)}
+  const sp=T.closest('[data-spo]');if(sp){(cur.spo=cur.spo||new Set()).add(sp.dataset.spo);return rerender()}
   if(T.closest('[data-orig]')){showOrig=!showOrig;rerender();return}
   if(T.closest('[data-imsave]')&&cur?.fr){const r=cur.fr.root,rec=IM[r]||{},idv=($('#imId').value.match(/tt\d+/)||[''])[0];
     rec.fix={id:idv,off:Math.max(0,parseInt($('#imOff').value)||0)}; if(rec.data)rec.data.fixid='\u0000'; IM[r]=rec; saveIM(); cur.im=null; rerender(); loadImdb(); return}
@@ -1278,13 +1328,18 @@ $('#pn').addEventListener('click',ev=>{
   const box=sv.parentNode, v=starVal(sv,ev), e=ent();
   if(box.dataset.er){const [sid,k]=box.dataset.er.split(':'),s={...(e.seasons[sid]||{})},er={...(s.er||{})};
     if(er[k]===v)delete er[k];else{er[k]=v;s.ep=Math.max(s.ep||0,+k)} s.er=er; e.seasons[sid]=s; startWatching(e); return commit(e)}
+  if(box.dataset.rwr!=null){const i=+box.dataset.rwr,rw=[...(e.rewatches||[])];if(rw[i]){rw[i]={...rw[i],rating:rw[i].rating===v?0:v};e.rewatches=rw;return commit(e)}}
   if(box.dataset.sr){const sid=box.dataset.sr,s={...(e.seasons[sid]||{})};s.rating=s.rating===v?0:v;e.seasons[sid]=s;return commit(e)}
   if(box.id==='stars'){e.rating=e.rating===v?0:v;if(e.rating&&!e.status){e.status='visto';e.date=e.date||today();fillAll(e)}return commit(e)}
 });
 $('#pn').addEventListener('toggle',ev=>{const d=ev.target;if(!d.dataset?.sid)return;const k=d.dataset.sid;
   if(d.open&&!openSea.has(k)){openSea.add(k);rerender();fillMissing(+d.dataset.xid,+d.dataset.a,Math.min(+d.dataset.b,+d.dataset.a+(epLim[k]||30)))} else if(!d.open)openSea.delete(k)},true);
-$('#pn').addEventListener('change',ev=>{if(ev.target.id==='fd'&&cur?.fr){const e=ent();e.date=ev.target.value;commit(e)}});
-let tr;$('#pn').addEventListener('input',ev=>{if(ev.target.id==='rv2'&&cur?.fr){clearTimeout(tr);const v=ev.target.value;tr=setTimeout(()=>{const e=ent();e.review=v;e.updated=Date.now();if(v||db[e.id]){db[e.id]=e;save()}},400)}});
+$('#pn').addEventListener('change',ev=>{
+  if(ev.target.id==='fd'&&cur?.fr){const e=ent();e.date=ev.target.value;commit(e)}
+  if(ev.target.dataset?.rwd!=null&&cur?.fr){const e=ent(),i=+ev.target.dataset.rwd,rw=[...(e.rewatches||[])];if(rw[i]){rw[i]={...rw[i],date:ev.target.value};e.rewatches=rw;commit(e)}}
+  if(ev.target.id==='rvsp'&&cur?.fr){const e=ent();e.spoiler=ev.target.checked;e.updated=Date.now();db[e.id]=e;save();pushReview(e)}
+});
+let tr;$('#pn').addEventListener('input',ev=>{if(ev.target.id==='rv2'&&cur?.fr){clearTimeout(tr);const v=ev.target.value;tr=setTimeout(()=>{const e=ent();e.review=v;e.updated=Date.now();if(v||db[e.id]){db[e.id]=e;save();pushReview(e)}},500)}});
 document.addEventListener('click',ev=>{const c=ev.target.closest('.card[data-id]');if(!c)return;if(lpFired){lpFired=false;ev.preventDefault();return}openSheet(+c.dataset.id)});
 
 /* ---------- calendario: para ti + semana ---------- */
@@ -1528,6 +1583,7 @@ async function syncNow(silent){
     await authed('/rest/v1/user_data',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
       body:JSON.stringify({user_id:SES.user.id,data:{v:1,db,del:DEL,spl:SPL},updated_at:new Date().toISOString()})});
     known=new Set(Object.keys(db)); lastSync=Date.now();
+    syncKeys().catch(()=>{});
     try{localStorage.setItem('kanso.known',JSON.stringify([...known]));localStorage.setItem(OWNK,SES.user.id);localStorage.setItem(LSK,String(lastSync))}catch(e){}
     refresh(); if(cur)rerender();
   }catch(e){if(e.message!=='nosession')syncErr=navigator.onLine?'No se pudo sincronizar. Se reintentará sola.':'Sin conexión: se sincronizará cuando vuelvas a tener internet.';if(!silent&&syncErr)toast(syncErr)}
@@ -1539,13 +1595,18 @@ function drawAcct(){
   const b=$('#acctBox');if(!b)return;
   b.innerHTML=SES?`<h2>Tu cuenta</h2><p style="margin:0">@${esc(SES.username||'')}<br><small style="color:var(--mute)">${esc(SES.user?.email||'')}</small></p>
     <p class="note">${syncing?'Sincronizando…':syncErr?esc(syncErr):'Tus listas están guardadas en la nube. Última sincronización: '+esc(ago(lastSync))+'.'}</p>
-    <div class="btns"><button class="btn" id="syncBtn">Sincronizar ahora</button><button class="btn" id="logoutBtn">Cerrar sesión</button></div>`
+    <p style="margin:12px 0 6px;font-size:14px">Tu perfil es <b>${SOC.priv?'privado':'público'}</b></p>
+    <div class="seg" id="privSeg"><button class="chip ${SOC.priv?'':'on'}" data-priv="0">Público</button><button class="chip ${SOC.priv?'on':''}" data-priv="1">Privado</button></div>
+    <p class="note">${SOC.priv?'Solo lo ven las personas que aceptas como seguidores y las que tú sigues. Quien quiera seguirte te enviará una solicitud.':'Cualquier usuario de Kansō puede ver tus listas, reseñas y actividad.'}</p>
+    <div class="btns"><button class="btn" id="myProf">Ver mi perfil</button><button class="btn" id="syncBtn">Sincronizar ahora</button><button class="btn" id="logoutBtn">Cerrar sesión</button></div>`
   :`<h2>Tu cuenta</h2><p class="note" style="margin-top:0">Crea una cuenta para guardar tus listas en la nube y usarlas en cualquier dispositivo.</p>
     <div class="btns"><button class="btn pri" data-auth="signup">Crear cuenta</button><button class="btn" data-auth="login">Iniciar sesión</button></div>`;
 }
 $('#acctBox').addEventListener('click',async e=>{
   const a=e.target.closest('[data-auth]');if(a)return openAuth(a.dataset.auth);
   if(e.target.closest('#syncBtn'))return syncNow(false);
+  if(e.target.closest('#myProf'))return openUser(SES.user.id);
+  const pv=e.target.closest('[data-priv]');if(pv){const v=pv.dataset.priv==='1';try{await authed(`/rest/v1/profiles?id=eq.${SES.user.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({is_private:v})});SOC.priv=v;drawAcct();toast(v?'Tu perfil ahora es privado':'Tu perfil ahora es público')}catch(_){toast('No se pudo cambiar. Inténtalo de nuevo.')}return}
   if(e.target.closest('#logoutBtn')){await syncNow(true);try{if(SES)await authed('/auth/v1/logout',{method:'POST'})}catch(_){}SES=null;saveSES();drawAcct();toast('Sesión cerrada. Tus listas siguen en este móvil.')}
 });
 function authHTML(mode){
@@ -1606,7 +1667,7 @@ async function submitAuth(){
   }catch(e){err.style.color='';err.textContent=navigator.onLine?(e.message.startsWith('Error ')?'Algo ha fallado. Inténtalo de nuevo.':e.message):'Sin conexión a internet.'}
   finally{if(btn)btn.disabled=false}
 }
-async function gotSession(j,msg){SES={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at,user:j.user,username:j.username};saveSES();closeAuth();drawAcct();toast(msg);await syncNow(false)}
+async function gotSession(j,msg){SES={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at,user:j.user,username:j.username};saveSES();closeAuth();drawAcct();toast(msg);await syncNow(false);loadSocial()}
 (function(){const hs=new URLSearchParams(location.hash.slice(1));
   if(hs.get('type')==='recovery'&&hs.get('access_token')){
     const at=hs.get('access_token');let u={};try{u=JSON.parse(atob(at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}
@@ -1615,9 +1676,195 @@ async function gotSession(j,msg){SES={access_token:j.access_token,refresh_token:
   }else if(hs.get('error_description')){history.replaceState(null,'',location.pathname);setTimeout(()=>toast('El enlace ha caducado. Pide otro.'),500)}
 })();
 drawAcct();
-if(SES)setTimeout(()=>syncNow(true),800);
+if(SES)setTimeout(()=>{syncNow(true);loadSocial()},800);
 else{let w=null;try{w=localStorage.getItem('kanso.welcomed')}catch(e){} if(!w&&!/^#p=/.test(location.hash))setTimeout(()=>openAuth('signup'),600)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES&&Date.now()-lastSync>60e3)syncNow(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES){if(Date.now()-lastSync>60e3)syncNow(true);loadSocial()}});
+
+/* ---------- social: seguir, perfiles, actividad, reseñas ---------- */
+const ME=()=>SES?.user?.id;
+const avColor=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 55% 45%)`};
+const AV=(name,big)=>`<span class="av ${big?'big':''}" style="--c:${avColor(name||'?')}">${esc((name||'?')[0])}</span>`;
+const uname=id=>SOC.names[id]?.u||'…';
+const inList=ids=>'('+ids.map(encodeURIComponent).join(',')+')';
+async function names(ids){const miss=[...new Set(ids)].filter(i=>i&&!SOC.names[i]);if(!miss.length)return;
+  const r=await authed(`/rest/v1/profiles?select=id,username,is_private&id=in.${inList(miss)}`);r.forEach(p=>SOC.names[p.id]={u:p.username,p:p.is_private})}
+const accFol=()=>SOC.fol.filter(x=>x.status==='accepted').map(x=>x.followee);
+async function loadSocial(){
+  if(!SES)return drawSocial();
+  try{
+    const [fo,fe,me]=await Promise.all([authed(`/rest/v1/follows?select=followee,status&follower=eq.${ME()}`),authed(`/rest/v1/follows?select=follower,status&followee=eq.${ME()}`),authed(`/rest/v1/profiles?select=is_private,username&id=eq.${ME()}`)]);
+    SOC.fol=fo;SOC.fers=fe.filter(x=>x.status==='accepted');SOC.reqs=fe.filter(x=>x.status==='pending');SOC.priv=!!me[0]?.is_private;
+    await names([...fo.map(x=>x.followee),...fe.map(x=>x.follower)]);
+    const acc=accFol();
+    SOC.feed=acc.length?await authed(`/rest/v1/activity?select=*&user_id=in.${inList(acc)}&order=created_at.desc&limit=60`):[];
+    SOC.t=Date.now();
+  }catch(e){SOC.err=e.message}
+  $('#socDot').hidden=!SOC.reqs.length; drawSocial(); if(view==='profile')drawAcct();
+}
+const ACTV={visto:'ha terminado',viendo:'ha empezado a ver',pendiente:'quiere ver',rating:'ha valorado',review:'ha escrito una reseña de',rewatch:'ha vuelto a ver'};
+const agoS=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'ahora':s<3600?`hace ${Math.round(s/60)} min`:s<86400?`hace ${Math.round(s/3600)} h`:s<7*86400?`hace ${Math.round(s/86400)} d`:new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})};
+function actHTML(a,showUser=true){EXTRA[a.anime_id]=EXTRA[a.anime_id]||{id:a.anime_id,title:{english:a.title},coverImage:{large:a.cover}};
+  return `<button class="actv" data-aid="${esc(a.anime_id)}">${showUser?AV(uname(a.user_id)):''}<div class="tx">${showUser?`<b>@${esc(uname(a.user_id))}</b> `:''}${ACTV[a.kind]||''} <b>${esc(a.title)}</b>${a.rating?` <span class="st">${stars(a.rating)}</span>`:''}<small>${esc(agoS(a.created_at))}</small></div>${a.cover?`<img src="${esc(a.cover)}" alt="" loading="lazy">`:''}</button>`}
+function fbtnHTML(id){const f=SOC.fol.find(x=>x.followee===id);return f?`<button class="fbtn ${f.status==='pending'?'pend':'on'}" data-unfol="${esc(id)}">${f.status==='pending'?'Solicitado':'Siguiendo'}</button>`:`<button class="fbtn" data-fol="${esc(id)}">Seguir</button>`}
+function drawSocial(){
+  if(view!=='social')return; const b=$('#socBody');
+  if(!SES){b.innerHTML=`<div class="empty">${EMPTY_SVG}<p>Crea una cuenta para buscar a tus amigos, seguirlos y ver qué animes ven.</p><button data-auth2="signup">Crear cuenta</button><button data-auth2="login" style="background:var(--bg3);color:var(--ink);margin-left:8px">Iniciar sesión</button></div>`;return}
+  const acc=SOC.fol;
+  b.innerHTML=`<div class="search" style="margin-bottom:10px"><input id="uq" type="search" placeholder="Buscar usuarios…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(SOC.q)}"></div>
+    <div id="ures">${resHTML()}</div>
+    ${SOC.reqs.length?`<div class="box"><h2>Solicitudes para seguirte</h2>${SOC.reqs.map(r=>`<div class="urow"><button data-uid="${esc(r.follower)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left">${AV(uname(r.follower))}<span class="nm">@${esc(uname(r.follower))}</span></button><button class="fbtn" data-acc="${esc(r.follower)}">Aceptar</button><button class="fbtn on" data-rej="${esc(r.follower)}">Rechazar</button></div>`).join('')}</div>`:''}
+    <div class="box"><h2>Siguiendo · ${acc.length}</h2>${acc.length?`<div class="avs">${acc.map(f=>`<button data-uid="${esc(f.followee)}">${AV(uname(f.followee))}<span>@${esc(uname(f.followee))}</span>${f.status==='pending'?'<span class="lock">Solicitado</span>':''}</button>`).join('')}</div>`:'<p class="note">Busca a tus amigos por su nombre de usuario para seguirlos.</p>'}
+      <h2 style="margin-top:14px">Seguidores · ${SOC.fers.length}</h2>${SOC.fers.length?`<div class="avs">${SOC.fers.map(f=>`<button data-uid="${esc(f.follower)}">${AV(uname(f.follower))}<span>@${esc(uname(f.follower))}</span></button>`).join('')}</div>`:'<p class="note">Aún no te sigue nadie. Pasa tu usuario a tus amigos: @'+esc(SES.username||'')+'</p>'}</div>
+    <div class="box"><h2>Actividad de tus amigos</h2>${SOC.feed.length?SOC.feed.map(a=>actHTML(a)).join(''):`<p class="note">${accFol().length?'Tus amigos aún no han marcado nada.':'Cuando sigas a alguien, aquí verás lo que ve, valora y reseña.'}</p>`}</div>`;
+}
+function resHTML(){if(!SOC.q)return '';if(!SOC.res.length)return `<p class="note">No hay usuarios con «${esc(SOC.q)}».</p>`;
+  return `<div class="box" style="padding:6px 16px">${SOC.res.map(u=>`<div class="urow"><button data-uid="${esc(u.id)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left;min-width:0">${AV(u.username)}<span class="nm">@${esc(u.username)}${u.is_private?'<small>🔒 Perfil privado</small>':''}</span></button>${fbtnHTML(u.id)}</div>`).join('')}</div>`}
+let uqT;
+$('#socBody').addEventListener('input',e=>{if(e.target.id!=='uq')return;clearTimeout(uqT);const q=e.target.value.trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');SOC.q=q;
+  uqT=setTimeout(async()=>{if(!q){SOC.res=[];$('#ures').innerHTML='';return}
+    try{const r=await authed(`/rest/v1/profiles?select=id,username,is_private&username=ilike.${encodeURIComponent(q)}*&id=neq.${ME()}&order=username&limit=12`);r.forEach(p=>SOC.names[p.id]={u:p.username,p:p.is_private});if(SOC.q===q){SOC.res=r;$('#ures').innerHTML=resHTML()}}catch(_){}},300)});
+async function follow(id){try{const r=await authed('/rest/v1/follows',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({follower:ME(),followee:id})});
+  SOC.fol.push({followee:id,status:r?.[0]?.status||'accepted'});toast(r?.[0]?.status==='pending'?'Solicitud enviada':'Ahora sigues a @'+uname(id));}catch(e){toast('No se pudo seguir. Inténtalo de nuevo.')}}
+async function unfollow(id){try{await authed(`/rest/v1/follows?follower=eq.${ME()}&followee=eq.${id}`,{method:'DELETE'});SOC.fol=SOC.fol.filter(x=>x.followee!==id)}catch(e){toast('No se pudo. Inténtalo de nuevo.')}}
+async function socClick(e,ctx){
+  const a2=e.target.closest('[data-auth2]');if(a2)return openAuth(a2.dataset.auth2);
+  const fo=e.target.closest('[data-fol]');if(fo){await follow(fo.dataset.fol);redrawSoc();loadSocial();return}
+  const uf=e.target.closest('[data-unfol]');if(uf){await unfollow(uf.dataset.unfol);redrawSoc();loadSocial();return}
+  const ac=e.target.closest('[data-acc]');if(ac){try{await authed(`/rest/v1/follows?follower=eq.${ac.dataset.acc}&followee=eq.${ME()}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'accepted'})});toast('Solicitud aceptada')}catch(_){};return loadSocial()}
+  const rj=e.target.closest('[data-rej]');if(rj){try{await authed(`/rest/v1/follows?follower=eq.${rj.dataset.rej}&followee=eq.${ME()}`,{method:'DELETE'})}catch(_){};return loadSocial()}
+  const u=e.target.closest('[data-uid]');if(u)return openUser(u.dataset.uid);
+  const an=e.target.closest('[data-aid]');if(an)return openSheet(+an.dataset.aid);
+}
+function redrawSoc(){if(view==='social'){$('#ures')&&($('#ures').innerHTML=resHTML())}if(UP)drawUser()}
+$('#socBody').addEventListener('click',e=>socClick(e));
+/* perfil de usuario */
+let UP=null;
+async function openUser(id){
+  UP={id,loading:true,tab:'visto'};let ov=$('#uprof');
+  if(!ov){ov=document.createElement('div');ov.id='uprof';document.body.append(ov);
+    ov.addEventListener('click',async e=>{if(e.target.closest('[data-ux]'))return closeUser();const t=e.target.closest('[data-ut]');if(t){UP.tab=t.dataset.ut;return drawUser()}
+      if(e.target.closest('.card[data-id]'))return; await socClick(e)})}
+  ov.hidden=false;document.body.style.overflow='hidden';drawUser();
+  try{await names([id]);
+    const [d,rv,ac,fe,fo]=await Promise.all([authed(`/rest/v1/user_data?select=data&user_id=eq.${id}`),authed(`/rest/v1/reviews?select=*&user_id=eq.${id}&order=updated_at.desc&limit=30`),
+      authed(`/rest/v1/activity?select=*&user_id=eq.${id}&order=created_at.desc&limit=15`),authed(`/rest/v1/follows?select=follower&followee=eq.${id}&status=eq.accepted`),authed(`/rest/v1/follows?select=followee&follower=eq.${id}&status=eq.accepted`)]);
+    if(UP?.id!==id)return;
+    UP={...UP,loading:false,visible:d.length>0||id===ME(),db:d[0]?.data?.db||(id===ME()?db:{}),rv,ac,nfe:fe.length,nfo:fo.length};
+  }catch(e){if(UP?.id===id){UP.loading=false;UP.err=e.message}}
+  drawUser();
+}
+function closeUser(){$('#uprof').hidden=true;document.body.style.overflow='';UP=null}
+function compatHTML(their,nm){
+  const mine=id=>db[id]||db[idx[id]], rows=Object.values(their);
+  const both=rows.filter(r=>r.rating&&mine(r.id)?.rating), diffs=both.map(r=>({r,d:Math.abs(r.rating-mine(r.id).rating)}));
+  const compat=both.length?Math.max(0,Math.round(100-diffs.reduce((s,x)=>s+x.d,0)/both.length*12)):null;
+  const love=both.filter(r=>r.rating>=8&&mine(r.id).rating>=8), sugg=rows.filter(r=>r.rating>=8&&r.status==='visto'&&!mine(r.id)).sort((a,b)=>b.rating-a.rating).slice(0,6);
+  return `<div class="box"><h2>${compat!=null?`Compatibilidad: ${compat}%`:'Comparación contigo'}</h2>
+    ${compat==null?'<p class="note">Aún no habéis valorado ningún anime en común.</p>':''}
+    ${love.length?`<p style="margin:0 0 4px">Os encantan a los dos:</p><p class="note" style="margin-top:0">${love.slice(0,6).map(r=>esc(r.title)).join(', ')}</p>`:''}
+    ${diffs.filter(x=>x.d>=3).length?`<p style="margin:8px 0 4px">Donde más discrepáis:</p>${diffs.filter(x=>x.d>=3).sort((a,b)=>b.d-a.d).slice(0,4).map(x=>`<p class="note" style="margin:2px 0">${esc(x.r.title)}: @${esc(nm)} ${stars(x.r.rating)} · tú ${stars(mine(x.r.id).rating)}</p>`).join('')}`:''}
+    ${sugg.length?`<p style="margin:12px 0 8px">Le encantan y tú aún no los tienes:</p><div class="grid">${sugg.map(tcard).join('')}</div>`:''}</div>`;
+}
+const tcard=r=>{EXTRA[r.id]=EXTRA[r.id]||asMedia(r);return `<button class="card" data-id="${esc(r.id)}"><div class="poster">${r.cover?`<img loading="lazy" src="${esc(r.cover)}" alt="">`:''}</div><div class="t">${esc(r.title)}</div>${r.rating?`<div class="r">${stars(r.rating)}</div>`:''}</button>`};
+function drawUser(){
+  if(!UP)return;const nm=uname(UP.id), me=UP.id===ME(), pv=SOC.names[UP.id]?.p;
+  let body='';
+  if(UP.loading)body='<p class="note" style="text-align:center">Cargando perfil…</p>';
+  else if(UP.err)body=`<p class="note" style="text-align:center">${esc(UP.err)}</p>`;
+  else if(!UP.visible)body=`<div class="empty">${EMPTY_SVG}<p>🔒 Esta cuenta es privada.<br>${SOC.fol.find(x=>x.followee===UP.id)?'Tu solicitud está pendiente de aceptar.':'Síguela para ver sus animes, reseñas y actividad.'}</p></div>`;
+  else{
+    const rows=Object.values(UP.db||{}), seen=rows.filter(x=>x.status==='visto'), rt=rows.filter(x=>x.rating);
+    const hrs=Math.round(rows.reduce((s,x)=>s+minsOf(x),0)/60);
+    const L2=[['visto','Vistos'],['viendo','Viendo'],['pendiente','Pendientes'],['fav','Favoritos']];
+    const list=(UP.tab==='fav'?rows.filter(r=>r.fav):rows.filter(r=>r.status===UP.tab)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
+    body=`<div class="stats"><div class="stat"><b>${seen.length}</b><span>vistos</span></div><div class="stat"><b>${rt.length?(rt.reduce((s,r)=>s+r.rating,0)/rt.length/2).toFixed(1).replace('.',','):'–'}</b><span>nota media</span></div><div class="stat"><b>${hrs.toLocaleString('es-ES')}</b><span>horas</span></div></div>
+      ${me?'':compatHTML(UP.db,nm)}
+      <div class="chips">${L2.map(([k,l])=>`<button class="chip ${k===UP.tab?'on':''}" data-ut="${k}">${l} · ${k==='fav'?rows.filter(r=>r.fav).length:rows.filter(r=>r.status===k).length}</button>`).join('')}</div>
+      <div class="grid" style="margin-top:12px">${list.map(tcard).join('')||'<p class="note">Nada por aquí.</p>'}</div>
+      ${UP.rv?.length?`<div class="box" style="margin-top:18px"><h2>Reseñas</h2>${UP.rv.map(r=>`<div class="rvw"><div class="hd"><b>${esc(r.title)}</b>${r.rating?`<span class="st">${stars(r.rating)}</span>`:''}</div>${r.spoiler&&!me&&!(UP.spo||new Set()).has(r.anime_id+'')?`<button class="spo" data-uspo="${esc(r.anime_id)}">Contiene spoilers · toca para leer</button>`:`<p>${esc(r.body)}</p>`}</div>`).join('')}</div>`:''}
+      ${UP.ac?.length?`<div class="box"><h2>Actividad reciente</h2>${UP.ac.map(a=>actHTML(a,false)).join('')}</div>`:''}`;
+  }
+  $('#uprof').innerHTML=`<div class="uh"><button class="x" data-ux aria-label="Cerrar">×</button>${AV(nm,true)}<h2>@${esc(nm)}</h2>${pv?'<span class="lock">🔒 Perfil privado</span>':''}
+    ${UP.loading||UP.nfe==null?'':`<div class="cnts"><div><b>${UP.nfe}</b><span>seguidores</span></div><div><b>${UP.nfo}</b><span>siguiendo</span></div></div>`}
+    ${me||!SES?'':fbtnHTML(UP.id)}</div><div class="ub">${body}</div>`;
+}
+document.addEventListener('click',e=>{const s=e.target.closest('[data-uspo]');if(s&&UP){(UP.spo=UP.spo||new Set()).add(s.dataset.uspo);drawUser()}});
+/* actividad automática */
+let ACTD={};try{ACTD=JSON.parse(localStorage.getItem('kanso.actd')||'{}')}catch(e){}
+async function postAct(kind,e,rating){
+  if(!SES||!e?.id)return;const k=kind+':'+e.id, d=today();if(ACTD[k]===d)return;ACTD[k]=d;try{localStorage.setItem('kanso.actd',JSON.stringify(ACTD))}catch(_){}
+  try{await authed('/rest/v1/activity',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:ME(),kind,anime_id:e.id,title:e.title||'',cover:e.cover||'',rating:rating||null})})}catch(_){}
+}
+function actDiff(prev,e){
+  if(!SES||!e)return;
+  if((e.rewatches||[]).length>(prev.rewatches||[]).length)return postAct('rewatch',e,0);
+  if(e.status&&e.status!==prev.status)return postAct(e.status,e,e.status==='visto'?e.rating:0);
+  if(e.rating&&e.rating!==prev.rating){postAct('rating',e,e.rating);if(e.review)pushReview(e)}
+}
+/* reseñas compartidas */
+let rvT;
+function pushReview(e){if(!SES)return;clearTimeout(rvT);rvT=setTimeout(async()=>{
+  try{if((e.review||'').trim()){await authed('/rest/v1/reviews',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ME(),anime_id:e.id,title:e.title||'',cover:e.cover||'',rating:e.rating||null,body:e.review.trim().slice(0,5000),spoiler:!!e.spoiler,updated_at:new Date().toISOString()})});postAct('review',e,e.rating)}
+    else await authed(`/rest/v1/reviews?user_id=eq.${ME()}&anime_id=eq.${e.id}`,{method:'DELETE'})}catch(_){}},1500)}
+async function loadRevs(){
+  const id=cur?.id;if(!SES||!cur)return;
+  try{if(!SOC.t)await loadSocial();const fr=cur.fr||(await new Promise(r=>setTimeout(r,800)),cur?.fr);if(!fr||cur?.id!==id)return;
+    const ids=[ME(),...accFol()], [rv,lk]=await Promise.all([authed(`/rest/v1/reviews?select=*&anime_id=eq.${fr.root}&user_id=in.${inList(ids)}`),authed(`/rest/v1/review_likes?select=review_user,liker&anime_id=eq.${fr.root}`)]);
+    if(cur?.id!==id)return;cur.revs={rv,lk};rerender();}catch(_){}
+}
+function myLikesHTML(){if(!SES||!cur?.revs)return '';const n=cur.revs.lk.filter(l=>l.review_user===ME()).length;return n?`<p class="note" style="margin:6px 0 0">♥ A ${n} ${n===1?'persona le gusta':'personas les gusta'} tu reseña</p>`:''}
+function friendRevHTML(){
+  if(!SES||!cur?.revs)return '';const rv=cur.revs.rv.filter(r=>r.user_id!==ME());if(!rv.length)return '';
+  return `<div class="field"><label>Reseñas de tus amigos</label>${rv.map(r=>{const n=cur.revs.lk.filter(l=>l.review_user===r.user_id).length, liked=cur.revs.lk.some(l=>l.review_user===r.user_id&&l.liker===ME());
+    return `<div class="rvw"><div class="hd">${AV(uname(r.user_id))}<b>@${esc(uname(r.user_id))}</b>${r.rating?`<span class="st">${stars(r.rating)}</span>`:''}<small style="color:var(--mute);margin-left:auto">${esc(agoS(r.updated_at))}</small></div>
+      ${r.spoiler&&!(cur.spo||new Set()).has(r.user_id)?`<button class="spo" data-spo="${esc(r.user_id)}">Contiene spoilers · toca para leer</button>`:`<p>${esc(r.body)}</p>`}
+      <button class="lk ${liked?'on':''}" data-like="${esc(r.user_id)}">${liked?'♥':'♡'} ${n||''}</button></div>`}).join('')}</div>`;
+}
+async function toggleLike(uid){
+  if(!SES||!cur?.revs)return;const root=cur.fr.root, liked=cur.revs.lk.some(l=>l.review_user===uid&&l.liker===ME());
+  try{if(liked){await authed(`/rest/v1/review_likes?review_user=eq.${uid}&anime_id=eq.${root}&liker=eq.${ME()}`,{method:'DELETE'});cur.revs.lk=cur.revs.lk.filter(l=>!(l.review_user===uid&&l.liker===ME()))}
+    else{await authed('/rest/v1/review_likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({review_user:uid,anime_id:root,liker:ME()})});cur.revs.lk.push({review_user:uid,liker:ME()})}
+    rerender()}catch(_){toast('No se pudo. Inténtalo de nuevo.')}
+}
+/* volver a ver */
+function rwHTML(e){const rw=e.rewatches||[];
+  return `<div class="field"><label>${rw.length?`Lo has visto ${rw.length+1} veces`:'Vistas'}</label>
+    <div class="rwrow"><span>1ª vez</span><input type="date" value="${esc(e.date||'')}" disabled></div>
+    ${rw.map((r,i)=>`<div class="rwrow"><span>${i+2}ª vez</span><input type="date" data-rwd="${i}" value="${esc(r.date||'')}" max="${today()}"><div class="stars sm" data-rwr="${i}" aria-label="Nota de esta vez">${starRow(r.rating||0)}</div><button class="del" data-rwdel="${i}" aria-label="Quitar">×</button></div>`).join('')}
+    <button class="btn" data-rwadd style="margin-top:10px">＋ Lo he vuelto a ver</button></div>`}
+/* claves en la cuenta */
+async function pushKeys(){if(!SES)return;try{await authed('/rest/v1/user_keys',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ME(),omdb:omdbKey||null,tmdb:tmdbKey||null,updated_at:new Date().toISOString()})})}catch(_){}}
+async function syncKeys(){if(!SES)return;const r=await authed(`/rest/v1/user_keys?select=omdb,tmdb&user_id=eq.${ME()}`),k=r[0];let ch=false;
+  if(k?.omdb&&!omdbKey){omdbKey=k.omdb;try{localStorage.setItem(OKEY,omdbKey)}catch(_){};$('#okey').value=omdbKey;ch=true}
+  if(k?.tmdb&&!tmdbKey){tmdbKey=k.tmdb;try{localStorage.setItem(TKK,tmdbKey)}catch(_){};$('#tkey').value=tmdbKey;ch=true}
+  if((omdbKey&&omdbKey!==k?.omdb)||(tmdbKey&&tmdbKey!==k?.tmdb))await pushKeys();
+  if(ch)toast('Claves de IMDb y TMDB recuperadas de tu cuenta');}
+/* gráficas del perfil */
+let asFetched=false;
+async function fetchAS(){if(asFetched)return;asFetched=true;const need=Object.values(db).filter(x=>x.rating&&!x.as&&x.id>0).map(x=>x.id);
+  try{for(let i=0;i<need.length;i+=50){const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){id averageScore}}}`,{ids:need.slice(i,i+50)},1);d.Page.media.forEach(m=>{if(db[m.id]&&m.averageScore)db[m.id].as=m.averageScore})}
+    try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){};if(view==='profile')drawCharts()}catch(_){}}
+function drawCharts(){
+  const all=Object.values(db), views=[];
+  all.forEach(x=>{if(x.status==='visto'&&x.date)views.push({x,d:x.date});(x.rewatches||[]).forEach(r=>r.date&&views.push({x,d:r.date}))});
+  const now=new Date(), months=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({k:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),l:'EFMAMJJASOND'[d.getMonth()]})}
+  months.forEach(m=>m.n=views.filter(v=>v.d.startsWith(m.k)).length);const mx=Math.max(1,...months.map(m=>m.n));
+  const years={};views.forEach(v=>{const y=v.d.slice(0,4);(years[y]=years[y]||{});(v.x.genres||[]).forEach(g=>years[y][g]=(years[y][g]||0)+1)});
+  const ys=Object.keys(years).sort().reverse().slice(0,5);
+  const rated=all.filter(x=>x.rating&&x.as), my=rated.length?rated.reduce((s,x)=>s+x.rating,0)/rated.length:0, al=rated.length?rated.reduce((s,x)=>s+x.as/10,0)/rated.length:0, df=my-al;
+  const far=rated.map(x=>({x,d:x.rating-x.as/10})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3);
+  const f1c=v=>v.toFixed(1).replace('.',',');
+  $('#chartsBox').innerHTML=`<h2>Tus estadísticas</h2>
+    <p style="margin:0 0 8px;font-size:14px">Animes terminados por mes</p>
+    <div class="mbars">${months.map(m=>`<div>${m.n?`<b>${m.n}</b>`:''}<i style="height:${m.n/mx*100}%"></i><small>${m.l}</small></div>`).join('')}</div>
+    ${ys.length?`<p style="margin:18px 0 6px;font-size:14px">Tus géneros año a año</p>${ys.map(y=>`<div class="gy"><b>${y}</b>${Object.entries(years[y]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([g,n])=>`<span>${esc(GEN[g]||g)} · ${n}</span>`).join('')||'<span>—</span>'}</div>`).join('')}`:''}
+    <p style="margin:18px 0 6px;font-size:14px">Tú frente a AniList</p>
+    ${rated.length?`<div class="vs"><div><b>${f1c(my)}</b><span>tu nota media (sobre 10)</span></div><div><b>${f1c(al)}</b><span>media de AniList</span></div></div>
+      <p class="note" style="margin-top:0">${Math.abs(df)<0.3?'Puntúas prácticamente igual que la media.':df>0?`Eres más generoso que la media: +${f1c(df)} puntos.`:`Eres más exigente que la media: ${f1c(df)} puntos.`}</p>
+      ${far.length?`<p style="margin:8px 0 4px;font-size:14px">Donde más te separas</p>${far.map(o=>`<p class="note" style="margin:2px 0">${esc(o.x.title)}: tú ${f1c(o.x.rating)} · AniList ${f1c(o.x.as/10)}</p>`).join('')}`:''}`
+      :'<p class="note">Valora animes para comparar tus notas con las de AniList.</p>'}`;
+  fetchAS();
+}
 
 /* ---------- perfil compartible ---------- */
 const b64u={enc:u8=>{let s='';u8.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
@@ -1690,11 +1937,13 @@ function show(v){
   $('#hdrBrowse').hidden=v!=='browse'; $('#hdrLists').hidden=v!=='lists';
   refresh(); window.scrollTo(0,0);
   try{document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px')}catch(e){}
+  if(v==='social'){drawSocial();loadSocial()}
   if(v==='cal'){drawCal();loadForYou();if(!SC.list||Date.now()-(LC['S3'+dayStart()]?.t||0)>3*3600e3)loadSched()}
 }
 function refresh(){
   if(view==='lists')drawLists();
   if(view==='profile')drawProfile();
+  if(view==='social')drawSocial();
   if(FY.list.length||view==='cal')drawForYou();
   if(view==='browse'&&homeMode())drawHome(); else if(view==='browse'&&B.items.length)$('#results').innerHTML=visible().map(cardHTML).join('');
 }
