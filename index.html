@@ -157,12 +157,13 @@ nav.tabs button.on{color:var(--acc)}
 .sch time{font-weight:800;font-size:15px;width:3.1em;flex:none;font-variant-numeric:tabular-nums}
 .sch img{width:36px;height:52px;object-fit:cover;border-radius:5px;flex:none;background:var(--bg3)}
 .sch.mine b::after{content:" ●";color:var(--acc);font-size:12px}
+.subh{margin:14px 0 2px;font-size:13px;font-weight:800;color:var(--acc)}
 .daychips .chip{min-width:56px;line-height:1.1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .daychips .chip small{font-size:11px;opacity:.8}
 </style>
     <div class="box"><h2>Para ti</h2><div id="forYou"><p class="note">Cargando…</p></div></div>
     <div class="box"><h2>Emisiones de esta semana</h2><div class="chips daychips" id="days"></div><div id="sched"></div>
-      <p class="note">Horas en tu zona horaria. Con ● los que tienes en tus listas.</p></div>
+      <p class="note">Solo tus animes y estrenos de los géneros que más ves. Horas en tu zona horaria.</p></div>
   </section>
 
   <section class="view" id="v-profile">
@@ -1212,11 +1213,11 @@ function drawForYou(){
     :'<p class="note">Aquí verás los episodios nuevos de los animes en emisión que tengas en «Viendo» o «Pendientes».</p>';
 }
 $('#forYou').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openSheet(+b.dataset.id)});
-const QS=`query($from:Int,$to:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){airingAt episode media{id isAdult format title{romaji english} coverImage{large} startDate{year} genres episodes}}}}`;
+const QS=`query($from:Int,$to:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){airingAt episode media{id isAdult format popularity averageScore title{romaji english} coverImage{large} startDate{year month day} genres episodes}}}}`;
 const weekStart=()=>{const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
 let SC={day:null,list:null,err:''};
 async function loadSched(){
-  const ws=weekStart(),k='S'+ws,c=LC[k];
+  const ws=weekStart(),k='S2'+ws,c=LC[k];
   if(c&&Date.now()-c.t<3*3600e3){SC.list=c.d;return drawSched()}
   try{let all=[];
     for(let p=1;p<=8;p++){const d=await gql(QS,{from:Math.floor(ws/1000)-1,to:Math.floor(ws/1000)+7*86400,page:p},1);
@@ -1224,6 +1225,19 @@ async function loadSched(){
     LC[k]={t:Date.now(),d:all};saveLC();SC.list=all;SC.err='';
   }catch(e){SC.err=e.message;if(c)SC.list=c.d}
   drawSched();
+}
+function tasteGenres(){const g={};Object.values(db).forEach(x=>{const w=x.status==='visto'||x.status==='viendo'?1:0.5;const r=x.rating?x.rating/5:1;(x.genres||[]).forEach(k=>g[k]=(g[k]||0)+w*r)});
+  return Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
+function schedPick(list){
+  const tg=tasteGenres(), lim=Date.now()-150*864e5;
+  return list.map(s=>{
+    if(idx[s.m.id]!=null)return {...s,mine:true};
+    const sd=s.m.startDate, st=sd?.year?new Date(sd.year,(sd.month||1)-1,sd.day||1).getTime():0;
+    if(!st||st<lim)return null;
+    const ov=(s.m.genres||[]).filter(g=>tg.includes(g));
+    if(tg.length?!ov.length||(s.m.popularity||0)<8000:(s.m.popularity||0)<40000)return null;
+    return {...s,rec:ov.slice(0,2),score:ov.length*2+Math.log10((s.m.popularity||1))+(s.m.averageScore||60)/50};
+  }).filter(Boolean);
 }
 function drawSched(){
   if(view!=='cal')return;
@@ -1233,10 +1247,13 @@ function drawSched(){
   requestAnimationFrame(()=>$('#days .chip.on')?.scrollIntoView({inline:'center',block:'nearest'}));
   if(!SC.list){$('#sched').innerHTML=`<p class="note">${SC.err?esc(SC.err):'Cargando…'}</p>`;return}
   const a=ws+SC.day*864e5, b=a+864e5;
-  const its=SC.list.filter(s=>{const t=new Date(s.at*1000);const dd=new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime();return dd>=a&&dd<b}).sort((x,y)=>x.at-y.at);
-  its.forEach(s=>EXTRA[s.m.id]=EXTRA[s.m.id]||s.m);
-  $('#sched').innerHTML=its.length?its.map(s=>`<button class="sch ${idx[s.m.id]!=null?'mine':''}" data-id="${esc(s.m.id)}"><time>${hhmm(new Date(s.at*1000))}</time><img src="${esc(s.m.coverImage?.large||'')}" alt="" loading="lazy"><div><b>${esc(s.m.title?.english||s.m.title?.romaji)}</b><small>Ep. ${esc(s.ep)}${s.m.episodes?' de '+esc(s.m.episodes):''}</small></div></button>`).join('')
-    :'<p class="note">No hay emisiones este día.</p>';
+  const day=schedPick(SC.list.filter(s=>{const t=new Date(s.at*1000);const dd=new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime();return dd>=a&&dd<b}));
+  const mine=day.filter(s=>s.mine).sort((x,y)=>x.at-y.at), rec=day.filter(s=>!s.mine).sort((x,y)=>y.score-x.score).slice(0,6).sort((x,y)=>x.at-y.at);
+  day.forEach(s=>EXTRA[s.m.id]=EXTRA[s.m.id]||s.m);
+  const it=s=>{const u=entryOf(s.m.id);return `<button class="sch ${s.mine?'mine':''}" data-id="${esc(s.m.id)}"><time>${hhmm(new Date(s.at*1000))}</time><img src="${esc(s.m.coverImage?.large||'')}" alt="" loading="lazy"><div><b>${esc(s.m.title?.english||s.m.title?.romaji)}</b><small>Ep. ${esc(s.ep)}${s.m.episodes?' de '+esc(s.m.episodes):''}${s.mine&&u?.status?' · '+esc(RIB[u.status]):''}${s.rec?' · Estreno · '+esc(s.rec.map(g=>GEN[g]||g).join(', ')):''}</small></div></button>`};
+  $('#sched').innerHTML=(mine.length?`<p class="subh">De tus listas</p>${mine.map(it).join('')}`:'')
+    +(rec.length?`<p class="subh">Estrenos que te pueden gustar</p>${rec.map(it).join('')}`:'')
+    ||'<p class="note">Este día no sale nada de tus listas ni ningún estreno de tus géneros.</p>';
 }
 $('#days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){SC.day=+b.dataset.day;drawSched()}});
 $('#sched').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openSheet(+b.dataset.id)});
@@ -1518,7 +1535,7 @@ function show(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $('#hdrBrowse').hidden=v!=='browse'; $('#hdrLists').hidden=v!=='lists';
   refresh(); window.scrollTo(0,0);
-  if(v==='cal'){drawForYou();drawSched();loadForYou();if(!SC.list||Date.now()-(LC['S'+weekStart()]?.t||0)>3*3600e3)loadSched()}
+  if(v==='cal'){drawForYou();drawSched();loadForYou();if(!SC.list||Date.now()-(LC['S2'+weekStart()]?.t||0)>3*3600e3)loadSched()}
 }
 function refresh(){
   if(view==='lists')drawLists();
