@@ -148,22 +148,41 @@ nav.tabs button.on{color:var(--acc)}
   <section class="view" id="v-cal">
 <style>
 .ndot{position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
-.fy,.sch{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--bg3);width:100%;text-align:left}
-.fy:last-child,.sch:last-child{border:0}
-.fy img{width:44px;height:64px;object-fit:cover;border-radius:6px;flex:none;background:var(--bg3)}
-.fy b,.sch b{display:block;font-size:15px;line-height:1.25}
-.fy small,.sch small{color:var(--mute);font-size:13px}
-.fy .new{color:var(--watch);font-weight:800}
-.sch time{font-weight:800;font-size:15px;width:3.1em;flex:none;font-variant-numeric:tabular-nums}
-.sch img{width:36px;height:52px;object-fit:cover;border-radius:5px;flex:none;background:var(--bg3)}
-.sch.mine b::after{content:" ●";color:var(--acc);font-size:12px}
-.subh{margin:14px 0 2px;font-size:13px;font-weight:800;color:var(--acc)}
-.daychips .chip{min-width:56px;line-height:1.1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.daychips .chip small{font-size:11px;opacity:.8}
+#v-cal{margin:0 -16px}
+.ctabs{position:sticky;top:var(--hh,64px);z-index:4;display:flex;gap:6px;margin:0 16px 14px;padding:4px;border-radius:14px;background:var(--bg2)}
+.ctabs button{flex:1;height:40px;border-radius:11px;font-size:15px;color:var(--mute)}
+.ctabs button.on{background:var(--ink);color:var(--bg);font-weight:800}
+.nextc{position:relative;margin:0 16px 6px;height:200px;border-radius:20px;overflow:hidden;background:var(--tint,var(--bg3));display:block;width:calc(100% - 32px);text-align:left;padding:0}
+.nextc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}.nextc img.ld{opacity:.85}
+.nextc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 10%,color-mix(in srgb,var(--tint,#000) 55%,#000c) 100%)}
+.nextc .in{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;color:#fff}
+.nextc .lb{font-size:11px;font-weight:800;letter-spacing:.3px;background:#ffffff30;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:3px 8px;border-radius:6px}
+.nextc h3{font-size:22px;line-height:1.1;margin:8px 0 4px;text-shadow:0 2px 10px #0008}
+.nextc .cd{font-size:clamp(26px,8vw,34px);font-weight:800;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}
+.nextc small{font-size:13px;opacity:.9}
+.dayh{position:sticky;top:calc(var(--hh,64px) + 52px);z-index:3;display:flex;align-items:baseline;gap:8px;padding:12px 16px 8px;background:var(--bg)}
+.dayh b{font-size:20px}.dayh span{color:var(--mute);font-size:14px}
+.dayh .cnt{margin-left:auto;font-size:12px;color:var(--mute)}
+.ag{position:relative;display:flex;gap:12px;align-items:center;margin:0 16px 8px;padding:8px 10px 8px 8px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--tint,var(--bg3)) 22%,var(--bg2)) 0%,var(--bg2) 60%);cursor:pointer}
+.ag .tm{flex:none;min-width:52px;text-align:center;font-weight:800;font-size:14px;padding:5px 6px;border-radius:9px;background:var(--tint,var(--bg3));color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0006}
+.ag img{width:46px;height:66px;border-radius:8px;object-fit:cover;flex:none;background:var(--bg3)}
+.ag .tx{flex:1;min-width:0}.ag b{display:block;font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ag small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.ag .when{color:var(--watch);font-weight:800}
+.ag.past{opacity:.5}.ag.past .tm{background:var(--bg3);color:var(--mute);text-shadow:none}
+.ag .qadd{flex:none;height:36px;padding:0 12px;border-radius:18px;background:var(--bg3);font-weight:800;font-size:13px}
+.ag .qadd.on{background:var(--plan);color:#0c1a3a}
+.nowl{display:flex;align-items:center;gap:8px;margin:2px 16px 10px;color:var(--acc);font-size:12px;font-weight:800}
+.nowl::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.nowl::after{content:"";flex:1;height:2px;background:var(--acc);opacity:.6}
+.dempty{margin:6px 16px 10px;padding:10px 12px;border-radius:12px;border:1px dashed var(--bg3);color:var(--mute);font-size:13px}
+.empty{text-align:center;padding:30px 24px;color:var(--mute)}
+.empty svg{width:120px;height:120px;margin-bottom:8px}
+.empty button{margin-top:14px;height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800}
+.calnote{margin:14px 16px 0;font-size:12px;color:var(--mute)}
 </style>
-    <div class="box"><h2>Para ti</h2><div id="forYou"><p class="note">Cargando…</p></div></div>
-    <div class="box"><h2>Emisiones de esta semana</h2><div class="chips daychips" id="days"></div><div id="sched"></div>
-      <p class="note">Solo tus animes y estrenos de los géneros que más ves. Horas en tu zona horaria.</p></div>
+    <div class="ctabs" id="ctabs"><button data-ct="mine" class="on">Mis series</button><button data-ct="disc">Descubrir</button></div>
+    <div id="calBody"></div>
   </section>
 
   <section class="view" id="v-profile">
@@ -1192,7 +1211,7 @@ async function loadForYou(force){
   if(!force&&Date.now()-FY.t<30*60e3&&FY.ids===ids.join()){drawForYou();return}
   let list=[];
   try{for(let i=0;i<ids.length;i+=50){const d=await gql(QF,{ids:ids.slice(i,i+50)},1);list=list.concat(d.Page.media)}}
-  catch(e){if(view==='cal')$('#forYou').innerHTML=`<p class="note">${esc(e.message)}</p>`;return}
+  catch(e){return}
   list.forEach(m=>EXTRA[m.id]=EXTRA[m.id]||m);
   FY={t:Date.now(),ids:ids.join(),list};drawForYou();
 }
@@ -1206,25 +1225,21 @@ function drawForYou(){
   const it=forYouItems(), tot=it.reduce((s,x)=>s+x.nw,0);
   $('#calDot').hidden=!tot;
   try{if(navigator.setAppBadge){tot?navigator.setAppBadge(tot):navigator.clearAppBadge()}}catch(e){}
-  if(view!=='cal')return;
-  $('#forYou').innerHTML=it.length?it.map(x=>{const t=x.m.title?.english||x.m.title?.romaji||x.e.title, nx=x.m.nextAiringEpisode;
-    return `<button class="fy" data-id="${esc(x.e.id)}"><img src="${esc(x.m.coverImage?.large||x.e.cover)}" alt="" loading="lazy"><div><b>${esc(t)}</b>
-      <small>${x.nw?`<span class="new">${x.nw===1?'1 episodio nuevo':x.nw+' episodios nuevos'}</span> · vas por el ${x.ep}`:x.e.status==='pendiente'?'En tu lista de pendientes':'Al día'}${nx?`<br>Ep. ${nx.episode} · ${esc(whenTxt(nx.airingAt))}`:''}</small></div></button>`}).join('')
-    :'<p class="note">Aquí verás los episodios nuevos de los animes en emisión que tengas en «Viendo» o «Pendientes».</p>';
+  if(view==='cal')drawCal();
 }
-$('#forYou').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openSheet(+b.dataset.id)});
-const QS=`query($from:Int,$to:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){airingAt episode media{id isAdult format popularity averageScore title{romaji english} coverImage{large} startDate{year month day} genres episodes}}}}`;
-const weekStart=()=>{const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
-let SC={day:null,list:null,err:''};
+const QS=`query($from:Int,$to:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){airingAt episode media{id isAdult format popularity averageScore bannerImage title{romaji english} coverImage{large color} startDate{year month day} genres episodes}}}}`;
+const dayStart=(off=0)=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()+off).getTime()};
+let SC={list:null,err:''}, CT='mine';
 async function loadSched(){
-  const ws=weekStart(),k='S2'+ws,c=LC[k];
-  if(c&&Date.now()-c.t<3*3600e3){SC.list=c.d;return drawSched()}
+  const ds=dayStart(),k='S3'+ds,c=LC[k];
+  if(c&&Date.now()-c.t<3*3600e3){SC.list=c.d;return drawCal()}
   try{let all=[];
-    for(let p=1;p<=8;p++){const d=await gql(QS,{from:Math.floor(ws/1000)-1,to:Math.floor(ws/1000)+7*86400,page:p},1);
+    for(let p=1;p<=10;p++){const d=await gql(QS,{from:Math.floor(ds/1000)-1,to:Math.floor(ds/1000)+7*86400,page:p},1);
       all=all.concat(d.Page.airingSchedules.filter(s=>s.media&&!s.media.isAdult).map(s=>({at:s.airingAt,ep:s.episode,m:s.media})));if(!d.Page.pageInfo.hasNextPage)break}
+    for(const kk of Object.keys(LC))if(/^S\d/.test(kk)&&kk!==k)delete LC[kk];
     LC[k]={t:Date.now(),d:all};saveLC();SC.list=all;SC.err='';
   }catch(e){SC.err=e.message;if(c)SC.list=c.d}
-  drawSched();
+  drawCal();
 }
 function tasteGenres(){const g={};Object.values(db).forEach(x=>{const w=x.status==='visto'||x.status==='viendo'?1:0.5;const r=x.rating?x.rating/5:1;(x.genres||[]).forEach(k=>g[k]=(g[k]||0)+w*r)});
   return Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
@@ -1239,24 +1254,70 @@ function schedPick(list){
     return {...s,rec:ov.slice(0,2),score:ov.length*2+Math.log10((s.m.popularity||1))+(s.m.averageScore||60)/50};
   }).filter(Boolean);
 }
-function drawSched(){
-  if(view!=='cal')return;
-  const ws=weekStart(), todayI=Math.floor((Date.now()-ws)/864e5);
-  if(SC.day==null)SC.day=Math.min(6,Math.max(0,todayI));
-  $('#days').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(ws+i*864e5+3600e3);return `<button class="chip ${i===SC.day?'on':''}" data-day="${i}">${DAYS[d.getDay()]}<small>${d.getDate()}</small></button>`}).join('');
-  requestAnimationFrame(()=>$('#days .chip.on')?.scrollIntoView({inline:'center',block:'nearest'}));
-  if(!SC.list){$('#sched').innerHTML=`<p class="note">${SC.err?esc(SC.err):'Cargando…'}</p>`;return}
-  const a=ws+SC.day*864e5, b=a+864e5;
-  const day=schedPick(SC.list.filter(s=>{const t=new Date(s.at*1000);const dd=new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime();return dd>=a&&dd<b}));
-  const mine=day.filter(s=>s.mine).sort((x,y)=>x.at-y.at), rec=day.filter(s=>!s.mine).sort((x,y)=>y.score-x.score).slice(0,6).sort((x,y)=>x.at-y.at);
-  day.forEach(s=>EXTRA[s.m.id]=EXTRA[s.m.id]||s.m);
-  const it=s=>{const u=entryOf(s.m.id);return `<button class="sch ${s.mine?'mine':''}" data-id="${esc(s.m.id)}"><time>${hhmm(new Date(s.at*1000))}</time><img src="${esc(s.m.coverImage?.large||'')}" alt="" loading="lazy"><div><b>${esc(s.m.title?.english||s.m.title?.romaji)}</b><small>Ep. ${esc(s.ep)}${s.m.episodes?' de '+esc(s.m.episodes):''}${s.mine&&u?.status?' · '+esc(RIB[u.status]):''}${s.rec?' · Estreno · '+esc(s.rec.map(g=>GEN[g]||g).join(', ')):''}</small></div></button>`};
-  $('#sched').innerHTML=(mine.length?`<p class="subh">De tus listas</p>${mine.map(it).join('')}`:'')
-    +(rec.length?`<p class="subh">Estrenos que te pueden gustar</p>${rec.map(it).join('')}`:'')
-    ||'<p class="note">Este día no sale nada de tus listas ni ningún estreno de tus géneros.</p>';
+const DLONG=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function cdTxt(at){const d=at*1000-Date.now();if(d<=0)return 'Emitido';const m=Math.round(d/60e3);
+  if(m<60)return `en ${m} min`;if(m<720)return `en ${Math.floor(m/60)} h${m%60?' '+(m%60)+' min':''}`;const t=new Date(at*1000),dd=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-dayStart())/864e5);return dd===0?`hoy a las ${hhmm(t)}`:dd===1?'mañana':`en ${dd} días`}
+function cdBig(at){const d=at*1000-Date.now();if(d<=0)return 'Ya disponible';const m=Math.floor(d/60e3);
+  return m<60?`${m} min`:m<1440?`${Math.floor(m/60)} h ${m%60} min`:`${Math.floor(m/1440)} d ${Math.floor(m%1440/60)} h`}
+const EMPTY_SVG=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="18" y="26" width="84" height="76" rx="14" fill="var(--bg2)"/><rect x="18" y="26" width="84" height="22" rx="11" fill="var(--acc)"/><rect x="36" y="16" width="8" height="20" rx="4" fill="var(--mute)"/><rect x="76" y="16" width="8" height="20" rx="4" fill="var(--mute)"/><path d="M60 60l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3-9.3-4.9-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="var(--gold)"/></svg>`;
+function agRow(s,disc){
+  const past=s.at*1000<Date.now(), u=entryOf(s.m.id), tint=tintOf(s.m);
+  const sub=disc?`Ep. ${s.ep}${s.m.episodes?' de '+s.m.episodes:''} · ${(s.rec||[]).map(g=>GEN[g]||g).join(', ')}`:`Ep. ${s.ep}${s.m.episodes?' de '+s.m.episodes:''}${u?.status?' · '+RIB[u.status]:''}`;
+  return `<div class="ag ${past?'past':''}" data-id="${esc(s.m.id)}" role="button" tabindex="0" style="--tint:${tint}"><span class="tm">${hhmm(new Date(s.at*1000))}</span><img src="${esc(s.m.coverImage?.large||'')}" alt="" loading="lazy">
+    <div class="tx"><b>${esc(titleOf(s.m))}</b><small>${esc(sub)}</small>${past?'':`<small class="when" data-at="${s.at}">${esc(cdTxt(s.at))}</small>`}</div>
+    ${disc?`<button class="qadd ${u?.status?'on':''}" data-qadd="${esc(s.m.id)}">${u?.status?esc(RIB[u.status]):'＋ Pendiente'}</button>`:''}</div>`;
 }
-$('#days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){SC.day=+b.dataset.day;drawSched()}});
-$('#sched').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openSheet(+b.dataset.id)});
+function agenda(items,disc){
+  let out='', gap=[];
+  const dname=(d,dt)=>d===0?'Hoy':d===1?'Mañana':DLONG[dt.getDay()][0].toUpperCase()+DLONG[dt.getDay()].slice(1);
+  const flush=()=>{if(!gap.length||disc){gap=[];return}const f=gap[0],l=gap[gap.length-1];
+    out+=`<p class="dempty">${gap.length===1?dname(f,new Date(dayStart(f)))+': sin episodios de tus series':dname(f,new Date(dayStart(f)))+' a '+dname(l,new Date(dayStart(l))).toLowerCase()+': sin episodios de tus series'}</p>`;gap=[]};
+  for(let d=0;d<7;d++){
+    const a=dayStart(d),b=dayStart(d+1),its=items.filter(s=>s.at*1000>=a&&s.at*1000<b).sort((x,y)=>x.at-y.at), dt=new Date(a);
+    if(!its.length){gap.push(d);continue}
+    flush();
+    out+=`<div class="dayh"><b>${dname(d,dt)}</b><span>${d<2?DLONG[dt.getDay()]+' ':''}${dt.getDate()}</span>${its.length?`<span class="cnt">${its.length} ${its.length===1?'episodio':'episodios'}</span>`:''}</div>`;
+    let nowDone=d!==0;
+    for(const s of its){if(!nowDone&&s.at*1000>Date.now()){if(its[0]!==s)out+=`<div class="nowl">Ahora · ${hhmm(new Date())}</div>`;nowDone=true}out+=agRow(s,disc)}
+  }
+  flush();
+  return out;
+}
+function drawCal(){
+  if(view!=='cal')return;
+  document.querySelectorAll('#ctabs button').forEach(b=>b.classList.toggle('on',b.dataset.ct===CT));
+  const body=$('#calBody');
+  if(!SC.list){body.innerHTML=`<div class="hskel" style="height:200px"></div><p class="calnote">${SC.err?esc(SC.err):'Cargando calendario…'}</p>`;return}
+  const pick=schedPick(SC.list);
+  pick.forEach(s=>EXTRA[s.m.id]=EXTRA[s.m.id]||s.m);
+  if(CT==='mine'){
+    const mine=pick.filter(s=>s.mine), up=mine.filter(s=>s.at*1000>Date.now()).sort((a,b)=>a.at-b.at)[0];
+    const nw=forYouItems().filter(x=>x.nw>0);
+    if(!mine.length&&!nw.length){body.innerHTML=`<div class="empty">${EMPTY_SVG}<p>Ninguno de tus animes saca episodio esta semana.<br>Cuando tengas series en emisión en tus listas, aparecerán aquí.</p><button data-ct="disc">Descubrir estrenos</button></div>`;return}
+    body.innerHTML=(up?`<button class="nextc" data-id="${esc(up.m.id)}" style="--tint:${tintOf(up.m)}">${up.m.bannerImage||up.m.coverImage?.large?`<img src="${esc(up.m.bannerImage||up.m.coverImage.large)}" alt="">`:''}
+        <div class="in"><span class="lb">PRÓXIMO EPISODIO</span><h3>${esc(titleOf(up.m))}</h3><small>Ep. ${esc(up.ep)} · ${esc(whenTxt(up.at).split(' · ')[0])}</small><div class="cd" data-big="${up.at}">${esc(cdBig(up.at))}</div></div></button>`:'')
+      +(nw.length?rowHTML('rNewC','Te faltan por ver','Episodios ya emitidos',nw.map(x=>`<div class="ccard" data-open="${esc(x.e.id)}" role="button" tabindex="0"><div class="poster"><img loading="lazy" src="${esc(x.m.coverImage?.large||x.e.cover)}" alt=""></div>
+        <span class="newb">+${x.nw}</span><button class="plus" data-plus="${esc(x.e.id)}" aria-label="He visto otro episodio">+1</button><div class="t">${esc(titleOf(x.m)||x.e.title)}</div><div class="m">Vas por el ${x.ep}</div></div>`),''):'')
+      +`<div class="rowh"><h2>Esta semana</h2></div>`+agenda(mine,false)
+      +`<p class="calnote">Horas en tu zona horaria.</p>`;
+  }else{
+    const rec=pick.filter(s=>!s.mine), seen=new Set(), uniq=rec.slice().sort((a,b)=>b.score-a.score).filter(s=>!seen.has(s.m.id)&&seen.add(s.m.id)).slice(0,12);
+    if(!rec.length){body.innerHTML=`<div class="empty">${EMPTY_SVG}<p>Esta semana no hay estrenos de tus géneros favoritos.<br>Valora más animes para afinar las recomendaciones.</p></div>`;return}
+    const perDay=[];for(let d=0;d<7;d++){const a=dayStart(d),b=dayStart(d+1);perDay.push(...rec.filter(s=>s.at*1000>=a&&s.at*1000<b).sort((x,y)=>y.score-x.score).slice(0,8))}
+    body.innerHTML=rowHTML('rDisc','Estrenos para ti','Según los géneros que más ves: '+tasteGenres().map(g=>GEN[g]||g).join(', '),uniq.map(s=>cardHTML(s.m)),'')
+      +`<div class="rowh"><h2>Cuándo se emiten</h2></div>`+agenda(perDay,true)
+      +`<p class="calnote">Solo estrenos de los últimos meses que encajan con tus gustos. Horas en tu zona horaria.</p>`;
+  }
+}
+$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(b){CT=b.dataset.ct;drawCal();window.scrollTo(0,0)}});
+$('#calBody').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-ct]');if(t){CT=t.dataset.ct;drawCal();window.scrollTo(0,0);return}
+  const pl=e.target.closest('[data-plus]');if(pl){e.stopPropagation();await quickPlus(+pl.dataset.plus);loadForYou(true);return}
+  const qa=e.target.closest('[data-qadd]');if(qa){e.stopPropagation();const id=+qa.dataset.qadd;if(entryOf(id)?.status)return openSheet(id);await quickSet(id,en=>{en.status='pendiente'});toast('Añadido a pendientes');drawCal();return}
+  if(lpFired)return;
+  const r=e.target.closest('[data-id]:not(.card),[data-open]');if(r)openSheet(+(r.dataset.id||r.dataset.open));
+});
+setInterval(()=>{if(view!=='cal')return;document.querySelectorAll('#calBody [data-at]').forEach(el=>el.textContent=cdTxt(+el.dataset.at));document.querySelectorAll('#calBody [data-big]').forEach(el=>el.textContent=cdBig(+el.dataset.big))},30e3);
 
 /* ---------- importar de AniList / MyAnimeList ---------- */
 const IMF='id idMal type format episodes duration status title{romaji english} coverImage{large} startDate{year month day} seasonYear genres relations{edges{relationType node{id type}}}';
@@ -1535,7 +1596,8 @@ function show(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $('#hdrBrowse').hidden=v!=='browse'; $('#hdrLists').hidden=v!=='lists';
   refresh(); window.scrollTo(0,0);
-  if(v==='cal'){drawForYou();drawSched();loadForYou();if(!SC.list||Date.now()-(LC['S2'+weekStart()]?.t||0)>3*3600e3)loadSched()}
+  try{document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px')}catch(e){}
+  if(v==='cal'){drawCal();loadForYou();if(!SC.list||Date.now()-(LC['S3'+dayStart()]?.t||0)>3*3600e3)loadSched()}
 }
 function refresh(){
   if(view==='lists')drawLists();
