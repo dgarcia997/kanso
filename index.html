@@ -245,6 +245,12 @@ nav.tabs button.on{color:var(--acc)}
       <p class="note" id="impNote">MyAnimeList: entra en myanimelist.net/panel.php?go=export desde Safari, exporta tu lista de anime y elige aquí el archivo descargado. Lo que ya tengas en Kansō no se borra.</p>
     </div>
     <div class="box"><h2>Apariencia</h2><div class="seg" id="themeSeg"></div></div>
+    <div class="box"><h2>Dónde ver en España</h2>
+      <input class="fld" id="tkey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega aquí tu clave de TMDB">
+      <div class="btns"><button class="btn pri" id="tkSave">Guardar clave</button></div>
+      <p class="note" id="tkNote">Gratis en themoviedb.org: crea una cuenta, ve a Ajustes → API y pide una clave. Los datos de plataformas son de JustWatch.</p>
+      <p class="note">Este producto usa la API de TMDB, pero no está avalado ni certificado por TMDB.</p>
+    </div>
     <div class="box"><h2>Notas de IMDb</h2>
       <input id="okey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega aquí tu clave de OMDb">
       <div class="btns"><button class="btn pri" id="okSave">Guardar clave</button></div>
@@ -298,6 +304,12 @@ nav.tabs button.on{color:var(--acc)}
 .ext{display:block;padding:14px 16px 0;color:var(--mute);font-size:13px}
 .where{margin-top:14px}.where>b{font-size:14px}
 .wl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.wg{margin-top:10px}.wg>small{font-size:12px;color:var(--mute)}
+.wl2{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.wl2 a{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;text-decoration:none;color:var(--ink);font-size:11px;text-align:center;line-height:1.2}
+.wl2 img{width:48px;height:48px;border-radius:12px;box-shadow:0 3px 10px #0005;background:var(--bg3)}
+.wl2 span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wmore{margin-top:10px;font-size:13px;color:var(--mute)}.wmore summary{min-height:40px;display:flex;align-items:center;cursor:pointer}
 .wl a{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:20px;background:var(--bg3);color:var(--ink);text-decoration:none;font-size:14px;font-weight:800}
 .wl a i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .wl a small{font-weight:500;color:var(--mute)}
@@ -1092,13 +1104,66 @@ async function loadImdb(){
   try{const d=await imdbFor(fr); if(cur?.id!==id)return; cur.im=imdbMap(fr,d); rerender();}
   catch(e){toast(e.message==='KEY'?'La clave de OMDb no funciona':e.message==='LIMIT'?'Límite diario de OMDb alcanzado':'No se pudieron cargar las notas de IMDb')}
 }
+/* dónde ver en España: TMDB + JustWatch */
+const TKK='kanso.tmdb', WPK='kanso.wp'; let tmdbKey='', WP={};
+try{tmdbKey=localStorage.getItem(TKK)||''}catch(e){}
+try{WP=JSON.parse(localStorage.getItem(WPK)||'{}')||{}}catch(e){}
+const saveWP=()=>{try{const k=Object.keys(WP).sort((a,b)=>WP[a].t-WP[b].t);while(k.length>150)delete WP[k.shift()];localStorage.setItem(WPK,JSON.stringify(WP))}catch(e){}};
+async function tmdb(path,params={},key=tmdbKey){
+  const v4=/^eyJ/.test(key), q=new URLSearchParams({...params,...(v4?{}:{api_key:key})});
+  const r=await fetch(`https://api.themoviedb.org/3${path}?${q}`,{headers:v4?{Authorization:'Bearer '+key}:{}});
+  if(r.status===401)throw new Error('KEY'); if(!r.ok)throw new Error('TMDB'); return r.json();
+}
+async function tmdbMatch(fr){
+  const root=fr.chain.find(x=>x.id===fr.root)||fr.chain[0], mv=root.format==='MOVIE'&&fr.chain.length===1, imid=IM[fr.root]?.data?.id;
+  if(imid){const f=await tmdb('/find/'+imid,{external_source:'imdb_id'});const t=f.tv_results?.[0],m=f.movie_results?.[0];if(t)return {type:'tv',id:t.id,name:t.name};if(m)return {type:'movie',id:m.id,name:m.title}}
+  for(const q of [...new Set([root.title,root.romaji].filter(Boolean))]){
+    const r=await tmdb(mv?'/search/movie':'/search/tv',{query:q,language:'es-ES',...(root.year?(mv?{year:root.year}:{first_air_date_year:root.year}):{})});
+    let x=r.results?.[0];
+    if(!x&&root.year){const r2=await tmdb(mv?'/search/movie':'/search/tv',{query:q,language:'es-ES'});x=r2.results?.[0]}
+    if(x)return {type:mv?'movie':'tv',id:x.id,name:x.name||x.title};
+  }
+  return null;
+}
+async function loadWhere(){
+  const id=cur?.id, fr=cur?.fr; if(!fr||!tmdbKey)return;
+  let w=WP[fr.root];
+  if(!w||Date.now()-w.t>3*864e5){
+    cur.wpLoading=true; rerender();
+    try{const m=await tmdbMatch(fr); let es=null;
+      if(m){const p=await tmdb(`/${m.type}/${m.id}/watch/providers`);es=p.results?.ES||{}}
+      w={t:Date.now(),m,es};WP[fr.root]=w;saveWP();
+    }catch(e){if(cur?.id===id){cur.wpLoading=false;cur.wpErr=e.message==='KEY'?'Tu clave de TMDB no funciona. Revísala en Perfil.':'No se pudo consultar dónde verlo.';rerender()}return}
+  }
+  if(cur?.id!==id)return; cur.wpLoading=false; cur.wp=w; rerender();
+}
+function esHTML(){
+  if(!tmdbKey)return '';
+  if(cur.wpErr)return `<p class="note" style="margin:6px 0 0">${esc(cur.wpErr)}</p>`;
+  const w=cur.wp; if(!w)return `<p class="note" style="margin:6px 0 0">Buscando dónde verlo en España…</p>`;
+  if(!w.m)return `<p class="note" style="margin:6px 0 0">No he encontrado este anime en JustWatch.</p>`;
+  const es=w.es||{}, grp=(t,arr)=>{const seen=new Set(),a=(arr||[]).filter(x=>!seen.has(x.provider_id)&&seen.add(x.provider_id));return a.length?`<div class="wg"><small>${t}</small><div class="wl2">${a.map(x=>`<a href="${esc(es.link||'https://www.justwatch.com/es')}" target="_blank" rel="noopener" title="${esc(x.provider_name)}"><img src="https://image.tmdb.org/t/p/w92${esc(x.provider_logo_path||x.logo_path)}" alt=""><span>${esc(x.provider_name)}</span></a>`).join('')}</div></div>`:''};
+  const body=grp('Incluido en suscripción',[...(es.flatrate||[]),...(es.free||[]),...(es.ads||[])])+grp('Alquiler',es.rent)+grp('Compra',es.buy);
+  return body?body+`<p class="note" style="margin:6px 0 0">En España, según JustWatch.</p>`:`<p class="note" style="margin:6px 0 0">Ahora mismo no está en ninguna plataforma en España, según JustWatch.</p>`;
+}
+$('#tkey').value=tmdbKey;
+$('#tkSave').addEventListener('click',async()=>{
+  const k=$('#tkey').value.trim(),n=$('#tkNote');
+  if(!k){tmdbKey='';try{localStorage.removeItem(TKK)}catch(e){};n.textContent='Clave borrada.';return}
+  n.textContent='Comprobando…';
+  try{await tmdb('/configuration',{},k);tmdbKey=k;try{localStorage.setItem(TKK,k)}catch(e){};n.textContent='✓ Clave activa. Abre cualquier anime para ver dónde está en España.'}
+  catch(e){n.textContent=e.message==='KEY'?'Esa clave no funciona. Copia la «Clave de la API» (o el «Token de lectura»).':'No se pudo comprobar. Revisa tu conexión.'}
+});
 function whereHTML(R){
   if(!R)return '';
+  if(tmdbKey){const al=whereAL(R);return `<div class="where"><b>Dónde verlo en España</b>${esHTML()}${al?`<details class="wmore"><summary>Enlaces oficiales (AniList)</summary>${al}</details>`:''}</div>`}
   const seen=new Set(), L=(R.externalLinks||[]).filter(l=>l.type==='STREAMING'&&!l.isDisabled&&/^https?:\/\//.test(l.url||'')&&!seen.has(l.site)&&seen.add(l.site));
   if(!L.length)return `<div class="where"><b>Dónde verlo</b><p class="note" style="margin:4px 0 0">No hay plataformas registradas para este anime.</p></div>`;
   return `<div class="where"><b>Dónde verlo</b><div class="wl">${L.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener" style="--c:${/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'var(--mute)'}"><i></i>${esc(l.site)}${l.language&&!/japanese/i.test(l.language)?` <small>${esc(LANG[l.language]||l.language)}</small>`:''}</a>`).join('')}</div>
-    <p class="note" style="margin:6px 0 0">Según AniList. La disponibilidad puede variar en tu país.</p></div>`;
+    <p class="note" style="margin:6px 0 0">Según AniList. Para ver exactamente dónde está en España, añade tu clave de TMDB en Perfil.</p></div>`;
 }
+function whereAL(R){const seen=new Set(), L=(R.externalLinks||[]).filter(l=>l.type==='STREAMING'&&!l.isDisabled&&/^https?:\/\//.test(l.url||'')&&!seen.has(l.site)&&seen.add(l.site));
+  return L.length?`<div class="wl">${L.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener" style="--c:${/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'var(--mute)'}"><i></i>${esc(l.site)}</a>`).join('')}</div>`:''}
 const LANG={Spanish:'español',English:'inglés',Portuguese:'portugués',French:'francés',German:'alemán',Italian:'italiano',Korean:'coreano',Chinese:'chino'};
 function sheetHTML(){
   const fr=cur.fr, R=cur.R, t=cur.tmp, ch=(fr?.chain||[]).filter(x=>!x.upcoming);
@@ -1147,7 +1212,7 @@ async function openSheet(id){
   $('#pn').innerHTML=sheetHTML(); $('#sheet').classList.add('on'); $('#pn').scrollTop=0; document.body.style.overflow='hidden';
   try{ const fr=id<0?await resolveFrJ(id):await resolveFr(id); if(cur?.id!==id)return; cur.fr=fr; migrate(fr); rerender(); }
   catch(err){ if(cur?.id!==id)return; const t=cur.tmp; cur.fr={root:id,chain:[{id,title:t.title,romaji:t.romaji,cover:t.cover,year:t.year,format:t.format,episodes:t.episodes,aired:0,airing:false}]}; rerender(); toast('No se pudieron cargar las temporadas'); }
-  (async()=>{await loadImdb();await loadTV()})();
+  (async()=>{await loadImdb();loadWhere();await loadTV()})();
   const setR=Rr=>{if(cur?.id!==id||!Rr)return; cur.R=Rr; trDesc(); if(db[cur.fr.root]){Object.assign(db[cur.fr.root],meta(cur.fr,cur.R,db[cur.fr.root]));save()} rerender()};
   const rt=cur.fr.root, rinfo=cur.fr.chain.find(x=>x.id===rt);
   try{
