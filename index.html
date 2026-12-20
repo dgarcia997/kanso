@@ -1150,8 +1150,8 @@ function esHTML(){
   const body=grp('Incluido en suscripción',[...(es.flatrate||[]),...(es.free||[]),...(es.ads||[])])+grp('Alquiler',es.rent)+grp('Compra',es.buy);
   const root=cur.fr.chain.find(x=>x.id===cur.fr.root)||cur.fr.chain[0];
   const jw=`https://www.justwatch.com/es/buscar?q=${encodeURIComponent(root.title||'')}`;
-  return (body?body+`<p class="note" style="margin:6px 0 0">En España, según JustWatch.</p>`:`<p class="note" style="margin:6px 0 0">JustWatch no tiene plataformas en España para esta ficha.</p>`)
-    +`<details class="wmore"><summary>Encontrado como «${esc(w.m.name)}»${w.m.year?' ('+esc(w.m.year)+')':''}. ¿No es este?</summary>
+  return (body?body+`<p class="note" style="margin:6px 0 0">En España, según JustWatch.</p>`:`<p class="note" style="margin:6px 0 0">TMDB no tiene plataformas en España para esta ficha, pero puede que esté desactualizado.</p><div class="wl" style="margin-top:8px"><a href="${esc(jw)}" target="_blank" rel="noopener" style="--c:#f5c518"><i></i>Comprobar en JustWatch</a></div>`)
+    +`<details class="wmore"><summary>Encontrado como «${esc(w.m.name)}»${w.m.year?' ('+esc(w.m.year)+')':''} · TMDB ${esc(w.m.type)}/${esc(w.m.id)}. ¿No es este?</summary>
       <p style="margin:4px 0 8px">Abre <a href="${esc(jw)}" target="_blank" rel="noopener">JustWatch</a> para comprobarlo. Si la ficha es otra, busca el anime en themoviedb.org y pega aquí su enlace:</p>
       <input class="fld" id="tmFix" placeholder="https://www.themoviedb.org/tv/…" value="${w.fix?esc(`https://www.themoviedb.org/${w.fix.type}/${w.fix.id}`):''}" autocapitalize="off" spellcheck="false">
       <div class="btns"><button class="btn pri" data-tmfix>Usar esta ficha</button><button class="btn" data-tmre>Volver a buscar</button></div></details>`;
@@ -1166,7 +1166,8 @@ $('#tkSave').addEventListener('click',async()=>{
 });
 function whereHTML(R){
   if(!R)return '';
-  if(tmdbKey){const al=whereAL(R);return `<div class="where"><b>Dónde verlo en España</b>${esHTML()}${al?`<details class="wmore"><summary>Enlaces oficiales (AniList)</summary>${al}</details>`:''}</div>`}
+  if(tmdbKey){const al=whereAL(R), es=cur.wp?.es||{}, none=cur.wp&&!['flatrate','free','ads','rent','buy'].some(k=>es[k]?.length);
+    return `<div class="where"><b>Dónde verlo en España</b>${esHTML()}${al?`<details class="wmore" ${none?'open':''}><summary>Enlaces oficiales (AniList)</summary>${al}</details>`:''}</div>`}
   const seen=new Set(), L=(R.externalLinks||[]).filter(l=>l.type==='STREAMING'&&!l.isDisabled&&/^https?:\/\//.test(l.url||'')&&!seen.has(l.site)&&seen.add(l.site));
   if(!L.length)return `<div class="where"><b>Dónde verlo</b><p class="note" style="margin:4px 0 0">No hay plataformas registradas para este anime.</p></div>`;
   return `<div class="where"><b>Dónde verlo</b><div class="wl">${L.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener" style="--c:${/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'var(--mute)'}"><i></i>${esc(l.site)}${l.language&&!/japanese/i.test(l.language)?` <small>${esc(LANG[l.language]||l.language)}</small>`:''}</a>`).join('')}</div>
