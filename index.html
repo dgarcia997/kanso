@@ -1694,7 +1694,7 @@ $('#acctBox').addEventListener('change',async e=>{
     SOC.names[SES.user.id]={...(SOC.names[SES.user.id]||{u:SES.username}),a:url};drawAcct();toast('¡Foto de perfil actualizada!');
   }catch(err){toast('No se pudo subir la foto. Prueba con otra imagen.')}
 });
-drawAcct();
+setTimeout(drawAcct,0);
 if(SES)setTimeout(()=>{syncNow(true);loadSocial()},800);
 else{let w=null;try{w=localStorage.getItem('kanso.welcomed')}catch(e){} if(!w&&!/^#p=/.test(location.hash))setTimeout(()=>openAuth('signup'),600)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES){if(Date.now()-lastSync>60e3)syncNow(true);loadSocial()}});
