@@ -1609,7 +1609,11 @@ document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target
 drawSorts(); browse();
 setTimeout(()=>loadForYou(),2500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadForYou()});
-if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){
+  const hadCtl=!!navigator.serviceWorker.controller; let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloaded&&!cur&&!$('#authOv:not([hidden])')){reloaded=true;location.reload()}});
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{}));
+}
 }
 </script>
 </body>
