@@ -188,7 +188,9 @@ nav.tabs button.on{color:var(--acc)}
   <section class="view" id="v-social">
 <style>
 .av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;background:var(--c,#7a5cff);text-transform:uppercase}
-.av.big{width:72px;height:72px;font-size:30px}
+.av.big{width:84px;height:84px;font-size:34px}
+img.av{object-fit:cover;background:var(--bg3)}
+.me{display:flex;align-items:center;gap:14px}.me .av.big{width:64px;height:64px;font-size:26px}
 .urow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bg3);width:100%;text-align:left}
 .urow:last-child{border:0}.urow .nm{flex:1;min-width:0;font-weight:800}.urow .nm small{display:block;font-weight:500;color:var(--mute);font-size:12px}
 .fbtn{flex:none;height:36px;padding:0 14px;border-radius:18px;font-size:13px;font-weight:800;background:var(--acc);color:#fff}
@@ -1593,7 +1595,8 @@ let pushT;pushSoon=()=>{if(!SES)return;clearTimeout(pushT);pushT=setTimeout(()=>
 const ago=t=>{if(!t)return 'nunca';const s=(Date.now()-t)/1000;return s<60?'hace un momento':s<3600?`hace ${Math.round(s/60)} min`:s<86400?`hace ${Math.round(s/3600)} h`:new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})};
 function drawAcct(){
   const b=$('#acctBox');if(!b)return;
-  b.innerHTML=SES?`<h2>Tu cuenta</h2><p style="margin:0">@${esc(SES.username||'')}<br><small style="color:var(--mute)">${esc(SES.user?.email||'')}</small></p>
+  b.innerHTML=SES?`<h2>Tu cuenta</h2><div class="me">${AV(SES.username,true,SOC.names[SES.user?.id]?.a)}<p style="margin:0;flex:1">@${esc(SES.username||'')}<br><small style="color:var(--mute)">${esc(SES.user?.email||'')}</small></p></div>
+    <div class="btns" style="margin-top:10px"><button class="btn" id="avBtn">${SOC.names[SES.user?.id]?.a?'Cambiar foto':'Añadir foto de perfil'}</button>${SOC.names[SES.user?.id]?.a?'<button class="btn" id="avDel">Quitar foto</button>':''}<input type="file" id="avFile" accept="image/*" hidden></div>
     <p class="note">${syncing?'Sincronizando…':syncErr?esc(syncErr):'Tus listas están guardadas en la nube. Última sincronización: '+esc(ago(lastSync))+'.'}</p>
     <p style="margin:12px 0 6px;font-size:14px">Tu perfil es <b>${SOC.priv?'privado':'público'}</b></p>
     <div class="seg" id="privSeg"><button class="chip ${SOC.priv?'':'on'}" data-priv="0">Público</button><button class="chip ${SOC.priv?'on':''}" data-priv="1">Privado</button></div>
@@ -1606,6 +1609,9 @@ $('#acctBox').addEventListener('click',async e=>{
   const a=e.target.closest('[data-auth]');if(a)return openAuth(a.dataset.auth);
   if(e.target.closest('#syncBtn'))return syncNow(false);
   if(e.target.closest('#myProf'))return openUser(SES.user.id);
+  if(e.target.closest('#avBtn'))return $('#avFile').click();
+  if(e.target.closest('#avDel')){try{await authed(`/storage/v1/object/avatars/${SES.user.id}/avatar.jpg`,{method:'DELETE'})}catch(_){}
+    try{await authed(`/rest/v1/profiles?id=eq.${SES.user.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({avatar_url:null})});SOC.names[SES.user.id].a=null;drawAcct();toast('Foto quitada')}catch(_){toast('No se pudo quitar la foto')}return}
   const pv=e.target.closest('[data-priv]');if(pv){const v=pv.dataset.priv==='1';try{await authed(`/rest/v1/profiles?id=eq.${SES.user.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({is_private:v})});SOC.priv=v;drawAcct();toast(v?'Tu perfil ahora es privado':'Tu perfil ahora es público')}catch(_){toast('No se pudo cambiar. Inténtalo de nuevo.')}return}
   if(e.target.closest('#logoutBtn')){await syncNow(true);try{if(SES)await authed('/auth/v1/logout',{method:'POST'})}catch(_){}SES=null;saveSES();drawAcct();toast('Sesión cerrada. Tus listas siguen en este móvil.')}
 });
@@ -1675,6 +1681,19 @@ async function gotSession(j,msg){SES={access_token:j.access_token,refresh_token:
     history.replaceState(null,'',location.pathname);setTimeout(()=>openAuth('reset'),200);
   }else if(hs.get('error_description')){history.replaceState(null,'',location.pathname);setTimeout(()=>toast('El enlace ha caducado. Pide otro.'),500)}
 })();
+$('#acctBox').addEventListener('change',async e=>{
+  if(e.target.id!=='avFile'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';
+  try{toast('Subiendo foto…');
+    const bmp=await createImageBitmap(f), s=Math.min(bmp.width,bmp.height), c=document.createElement('canvas');c.width=c.height=320;
+    c.getContext('2d').drawImage(bmp,(bmp.width-s)/2,(bmp.height-s)/2,s,s,0,0,320,320);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));
+    const r=await fetch(`${SB}/storage/v1/object/avatars/${SES.user.id}/avatar.jpg`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+await token(),'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'3600'},body:blob});
+    if(!r.ok)throw new Error('up');
+    const url=`${SB}/storage/v1/object/public/avatars/${SES.user.id}/avatar.jpg?v=${Date.now()}`;
+    await authed(`/rest/v1/profiles?id=eq.${SES.user.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({avatar_url:url})});
+    SOC.names[SES.user.id]={...(SOC.names[SES.user.id]||{u:SES.username}),a:url};drawAcct();toast('¡Foto de perfil actualizada!');
+  }catch(err){toast('No se pudo subir la foto. Prueba con otra imagen.')}
+});
 drawAcct();
 if(SES)setTimeout(()=>{syncNow(true);loadSocial()},800);
 else{let w=null;try{w=localStorage.getItem('kanso.welcomed')}catch(e){} if(!w&&!/^#p=/.test(location.hash))setTimeout(()=>openAuth('signup'),600)}
@@ -1683,17 +1702,18 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- social: seguir, perfiles, actividad, reseñas ---------- */
 const ME=()=>SES?.user?.id;
 const avColor=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 55% 45%)`};
-const AV=(name,big)=>`<span class="av ${big?'big':''}" style="--c:${avColor(name||'?')}">${esc((name||'?')[0])}</span>`;
+const AV=(name,big,url)=>url?`<img class="av ${big?'big':''}" src="${esc(url)}" alt="">`:`<span class="av ${big?'big':''}" style="--c:${avColor(name||'?')}">${esc((name||'?')[0])}</span>`;
+const AVU=(id,big)=>AV(uname(id),big,SOC.names[id]?.a);
 const uname=id=>SOC.names[id]?.u||'…';
 const inList=ids=>'('+ids.map(encodeURIComponent).join(',')+')';
 async function names(ids){const miss=[...new Set(ids)].filter(i=>i&&!SOC.names[i]);if(!miss.length)return;
-  const r=await authed(`/rest/v1/profiles?select=id,username,is_private&id=in.${inList(miss)}`);r.forEach(p=>SOC.names[p.id]={u:p.username,p:p.is_private})}
+  const r=await authed(`/rest/v1/profiles?select=id,username,is_private,avatar_url&id=in.${inList(miss)}`);r.forEach(p=>SOC.names[p.id]={u:p.username,p:p.is_private,a:p.avatar_url})}
 const accFol=()=>SOC.fol.filter(x=>x.status==='accepted').map(x=>x.followee);
 async function loadSocial(){
   if(!SES)return drawSocial();
   try{
-    const [fo,fe,me]=await Promise.all([authed(`/rest/v1/follows?select=followee,status&follower=eq.${ME()}`),authed(`/rest/v1/follows?select=follower,status&followee=eq.${ME()}`),authed(`/rest/v1/profiles?select=is_private,username&id=eq.${ME()}`)]);
-    SOC.fol=fo;SOC.fers=fe.filter(x=>x.status==='accepted');SOC.reqs=fe.filter(x=>x.status==='pending');SOC.priv=!!me[0]?.is_private;
+    const [fo,fe,me]=await Promise.all([authed(`/rest/v1/follows?select=followee,status&follower=eq.${ME()}`),authed(`/rest/v1/follows?select=follower,status&followee=eq.${ME()}`),authed(`/rest/v1/profiles?select=is_private,username,avatar_url&id=eq.${ME()}`)]);
+    SOC.fol=fo;SOC.fers=fe.filter(x=>x.status==='accepted');SOC.reqs=fe.filter(x=>x.status==='pending');SOC.priv=!!me[0]?.is_private;SOC.names[ME()]={u:me[0]?.username||SES.username,p:SOC.priv,a:me[0]?.avatar_url||null};
     await names([...fo.map(x=>x.followee),...fe.map(x=>x.follower)]);
     const acc=accFol();
     SOC.feed=acc.length?await authed(`/rest/v1/activity?select=*&user_id=in.${inList(acc)}&order=created_at.desc&limit=60`):[];
@@ -1704,7 +1724,7 @@ async function loadSocial(){
 const ACTV={visto:'ha terminado',viendo:'ha empezado a ver',pendiente:'quiere ver',rating:'ha valorado',review:'ha escrito una reseña de',rewatch:'ha vuelto a ver'};
 const agoS=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'ahora':s<3600?`hace ${Math.round(s/60)} min`:s<86400?`hace ${Math.round(s/3600)} h`:s<7*86400?`hace ${Math.round(s/86400)} d`:new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})};
 function actHTML(a,showUser=true){EXTRA[a.anime_id]=EXTRA[a.anime_id]||{id:a.anime_id,title:{english:a.title},coverImage:{large:a.cover}};
-  return `<button class="actv" data-aid="${esc(a.anime_id)}">${showUser?AV(uname(a.user_id)):''}<div class="tx">${showUser?`<b>@${esc(uname(a.user_id))}</b> `:''}${ACTV[a.kind]||''} <b>${esc(a.title)}</b>${a.rating?` <span class="st">${stars(a.rating)}</span>`:''}<small>${esc(agoS(a.created_at))}</small></div>${a.cover?`<img src="${esc(a.cover)}" alt="" loading="lazy">`:''}</button>`}
+  return `<button class="actv" data-aid="${esc(a.anime_id)}">${showUser?AVU(a.user_id):''}<div class="tx">${showUser?`<b>@${esc(uname(a.user_id))}</b> `:''}${ACTV[a.kind]||''} <b>${esc(a.title)}</b>${a.rating?` <span class="st">${stars(a.rating)}</span>`:''}<small>${esc(agoS(a.created_at))}</small></div>${a.cover?`<img src="${esc(a.cover)}" alt="" loading="lazy">`:''}</button>`}
 function fbtnHTML(id){const f=SOC.fol.find(x=>x.followee===id);return f?`<button class="fbtn ${f.status==='pending'?'pend':'on'}" data-unfol="${esc(id)}">${f.status==='pending'?'Solicitado':'Siguiendo'}</button>`:`<button class="fbtn" data-fol="${esc(id)}">Seguir</button>`}
 function drawSocial(){
   if(view!=='social')return; const b=$('#socBody');
@@ -1712,17 +1732,17 @@ function drawSocial(){
   const acc=SOC.fol;
   b.innerHTML=`<div class="search" style="margin-bottom:10px"><input id="uq" type="search" placeholder="Buscar usuarios…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(SOC.q)}"></div>
     <div id="ures">${resHTML()}</div>
-    ${SOC.reqs.length?`<div class="box"><h2>Solicitudes para seguirte</h2>${SOC.reqs.map(r=>`<div class="urow"><button data-uid="${esc(r.follower)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left">${AV(uname(r.follower))}<span class="nm">@${esc(uname(r.follower))}</span></button><button class="fbtn" data-acc="${esc(r.follower)}">Aceptar</button><button class="fbtn on" data-rej="${esc(r.follower)}">Rechazar</button></div>`).join('')}</div>`:''}
-    <div class="box"><h2>Siguiendo · ${acc.length}</h2>${acc.length?`<div class="avs">${acc.map(f=>`<button data-uid="${esc(f.followee)}">${AV(uname(f.followee))}<span>@${esc(uname(f.followee))}</span>${f.status==='pending'?'<span class="lock">Solicitado</span>':''}</button>`).join('')}</div>`:'<p class="note">Busca a tus amigos por su nombre de usuario para seguirlos.</p>'}
-      <h2 style="margin-top:14px">Seguidores · ${SOC.fers.length}</h2>${SOC.fers.length?`<div class="avs">${SOC.fers.map(f=>`<button data-uid="${esc(f.follower)}">${AV(uname(f.follower))}<span>@${esc(uname(f.follower))}</span></button>`).join('')}</div>`:'<p class="note">Aún no te sigue nadie. Pasa tu usuario a tus amigos: @'+esc(SES.username||'')+'</p>'}</div>
+    ${SOC.reqs.length?`<div class="box"><h2>Solicitudes para seguirte</h2>${SOC.reqs.map(r=>`<div class="urow"><button data-uid="${esc(r.follower)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left">${AVU(r.follower)}<span class="nm">@${esc(uname(r.follower))}</span></button><button class="fbtn" data-acc="${esc(r.follower)}">Aceptar</button><button class="fbtn on" data-rej="${esc(r.follower)}">Rechazar</button></div>`).join('')}</div>`:''}
+    <div class="box"><h2>Siguiendo · ${acc.length}</h2>${acc.length?`<div class="avs">${acc.map(f=>`<button data-uid="${esc(f.followee)}">${AVU(f.followee)}<span>@${esc(uname(f.followee))}</span>${f.status==='pending'?'<span class="lock">Solicitado</span>':''}</button>`).join('')}</div>`:'<p class="note">Busca a tus amigos por su nombre de usuario para seguirlos.</p>'}
+      <h2 style="margin-top:14px">Seguidores · ${SOC.fers.length}</h2>${SOC.fers.length?`<div class="avs">${SOC.fers.map(f=>`<button data-uid="${esc(f.follower)}">${AVU(f.follower)}<span>@${esc(uname(f.follower))}</span></button>`).join('')}</div>`:'<p class="note">Aún no te sigue nadie. Pasa tu usuario a tus amigos: @'+esc(SES.username||'')+'</p>'}</div>
     <div class="box"><h2>Actividad de tus amigos</h2>${SOC.feed.length?SOC.feed.map(a=>actHTML(a)).join(''):`<p class="note">${accFol().length?'Tus amigos aún no han marcado nada.':'Cuando sigas a alguien, aquí verás lo que ve, valora y reseña.'}</p>`}</div>`;
 }
 function resHTML(){if(!SOC.q)return '';if(!SOC.res.length)return `<p class="note">No hay usuarios con «${esc(SOC.q)}».</p>`;
-  return `<div class="box" style="padding:6px 16px">${SOC.res.map(u=>`<div class="urow"><button data-uid="${esc(u.id)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left;min-width:0">${AV(u.username)}<span class="nm">@${esc(u.username)}${u.is_private?'<small>🔒 Perfil privado</small>':''}</span></button>${fbtnHTML(u.id)}</div>`).join('')}</div>`}
+  return `<div class="box" style="padding:6px 16px">${SOC.res.map(u=>`<div class="urow"><button data-uid="${esc(u.id)}" style="display:flex;gap:12px;align-items:center;flex:1;text-align:left;min-width:0">${AV(u.username,false,u.avatar_url)}<span class="nm">@${esc(u.username)}${u.is_private?'<small>🔒 Perfil privado</small>':''}</span></button>${fbtnHTML(u.id)}</div>`).join('')}</div>`}
 let uqT;
 $('#socBody').addEventListener('input',e=>{if(e.target.id!=='uq')return;clearTimeout(uqT);const q=e.target.value.trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');SOC.q=q;
   uqT=setTimeout(async()=>{if(!q){SOC.res=[];$('#ures').innerHTML='';return}
-    try{const r=await authed(`/rest/v1/profiles?select=id,username,is_private&username=ilike.${encodeURIComponent(q)}*&id=neq.${ME()}&order=username&limit=12`);r.forEach(p=>SOC.names[p.id]={u:p.username,p:p.is_private});if(SOC.q===q){SOC.res=r;$('#ures').innerHTML=resHTML()}}catch(_){}},300)});
+    try{const r=await authed(`/rest/v1/profiles?select=id,username,is_private,avatar_url&username=ilike.${encodeURIComponent(q)}*&id=neq.${ME()}&order=username&limit=12`);r.forEach(p=>SOC.names[p.id]={u:p.username,p:p.is_private,a:p.avatar_url});if(SOC.q===q){SOC.res=r;$('#ures').innerHTML=resHTML()}}catch(_){}},300)});
 async function follow(id){try{const r=await authed('/rest/v1/follows',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({follower:ME(),followee:id})});
   SOC.fol.push({followee:id,status:r?.[0]?.status||'accepted'});toast(r?.[0]?.status==='pending'?'Solicitud enviada':'Ahora sigues a @'+uname(id));}catch(e){toast('No se pudo seguir. Inténtalo de nuevo.')}}
 async function unfollow(id){try{await authed(`/rest/v1/follows?follower=eq.${ME()}&followee=eq.${id}`,{method:'DELETE'});SOC.fol=SOC.fol.filter(x=>x.followee!==id)}catch(e){toast('No se pudo. Inténtalo de nuevo.')}}
@@ -1784,7 +1804,7 @@ function drawUser(){
       ${UP.rv?.length?`<div class="box" style="margin-top:18px"><h2>Reseñas</h2>${UP.rv.map(r=>`<div class="rvw"><div class="hd"><b>${esc(r.title)}</b>${r.rating?`<span class="st">${stars(r.rating)}</span>`:''}</div>${r.spoiler&&!me&&!(UP.spo||new Set()).has(r.anime_id+'')?`<button class="spo" data-uspo="${esc(r.anime_id)}">Contiene spoilers · toca para leer</button>`:`<p>${esc(r.body)}</p>`}</div>`).join('')}</div>`:''}
       ${UP.ac?.length?`<div class="box"><h2>Actividad reciente</h2>${UP.ac.map(a=>actHTML(a,false)).join('')}</div>`:''}`;
   }
-  $('#uprof').innerHTML=`<div class="uh"><button class="x" data-ux aria-label="Cerrar">×</button>${AV(nm,true)}<h2>@${esc(nm)}</h2>${pv?'<span class="lock">🔒 Perfil privado</span>':''}
+  $('#uprof').innerHTML=`<div class="uh"><button class="x" data-ux aria-label="Cerrar">×</button>${AVU(UP.id,true)}<h2>@${esc(nm)}</h2>${pv?'<span class="lock">🔒 Perfil privado</span>':''}
     ${UP.loading||UP.nfe==null?'':`<div class="cnts"><div><b>${UP.nfe}</b><span>seguidores</span></div><div><b>${UP.nfo}</b><span>siguiendo</span></div></div>`}
     ${me||!SES?'':fbtnHTML(UP.id)}</div><div class="ub">${body}</div>`;
 }
@@ -1816,7 +1836,7 @@ function myLikesHTML(){if(!SES||!cur?.revs)return '';const n=cur.revs.lk.filter(
 function friendRevHTML(){
   if(!SES||!cur?.revs)return '';const rv=cur.revs.rv.filter(r=>r.user_id!==ME());if(!rv.length)return '';
   return `<div class="field"><label>Reseñas de tus amigos</label>${rv.map(r=>{const n=cur.revs.lk.filter(l=>l.review_user===r.user_id).length, liked=cur.revs.lk.some(l=>l.review_user===r.user_id&&l.liker===ME());
-    return `<div class="rvw"><div class="hd">${AV(uname(r.user_id))}<b>@${esc(uname(r.user_id))}</b>${r.rating?`<span class="st">${stars(r.rating)}</span>`:''}<small style="color:var(--mute);margin-left:auto">${esc(agoS(r.updated_at))}</small></div>
+    return `<div class="rvw"><div class="hd">${AVU(r.user_id)}<b>@${esc(uname(r.user_id))}</b>${r.rating?`<span class="st">${stars(r.rating)}</span>`:''}<small style="color:var(--mute);margin-left:auto">${esc(agoS(r.updated_at))}</small></div>
       ${r.spoiler&&!(cur.spo||new Set()).has(r.user_id)?`<button class="spo" data-spo="${esc(r.user_id)}">Contiene spoilers · toca para leer</button>`:`<p>${esc(r.body)}</p>`}
       <button class="lk ${liked?'on':''}" data-like="${esc(r.user_id)}">${liked?'♥':'♡'} ${n||''}</button></div>`}).join('')}</div>`;
 }
