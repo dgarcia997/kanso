@@ -1114,25 +1114,29 @@ async function tmdb(path,params={},key=tmdbKey){
   const r=await fetch(`https://api.themoviedb.org/3${path}?${q}`,{headers:v4?{Authorization:'Bearer '+key}:{}});
   if(r.status===401)throw new Error('KEY'); if(!r.ok)throw new Error('TMDB'); return r.json();
 }
-async function tmdbMatch(fr){
-  const root=fr.chain.find(x=>x.id===fr.root)||fr.chain[0], mv=root.format==='MOVIE'&&fr.chain.length===1, imid=IM[fr.root]?.data?.id;
-  if(imid){const f=await tmdb('/find/'+imid,{external_source:'imdb_id'});const t=f.tv_results?.[0],m=f.movie_results?.[0];if(t)return {type:'tv',id:t.id,name:t.name};if(m)return {type:'movie',id:m.id,name:m.title}}
+async function tmdbCands(fr){
+  const root=fr.chain.find(x=>x.id===fr.root)||fr.chain[0], mv=root.format==='MOVIE'&&fr.chain.length===1, imid=IM[fr.root]?.data?.id, out=[], seen=new Set();
+  const add=(type,x)=>{const k=type+x.id;if(!seen.has(k)){seen.add(k);out.push({type,id:x.id,name:x.name||x.title,year:(x.first_air_date||x.release_date||'').slice(0,4),anim:(x.genre_ids||[]).includes(16)})}};
+  if(imid){try{const f=await tmdb('/find/'+imid,{external_source:'imdb_id'});(f.tv_results||[]).forEach(x=>add('tv',x));(f.movie_results||[]).forEach(x=>add('movie',x))}catch(e){if(e.message==='KEY')throw e}}
   for(const q of [...new Set([root.title,root.romaji].filter(Boolean))]){
-    const r=await tmdb(mv?'/search/movie':'/search/tv',{query:q,language:'es-ES',...(root.year?(mv?{year:root.year}:{first_air_date_year:root.year}):{})});
-    let x=r.results?.[0];
-    if(!x&&root.year){const r2=await tmdb(mv?'/search/movie':'/search/tv',{query:q,language:'es-ES'});x=r2.results?.[0]}
-    if(x)return {type:mv?'movie':'tv',id:x.id,name:x.name||x.title};
+    const ty=mv?'movie':'tv', r=await tmdb('/search/'+ty,{query:q,language:'es-ES'});
+    (r.results||[]).slice(0,5).sort((a,b)=>(b.genre_ids||[]).includes(16)-(a.genre_ids||[]).includes(16)||Math.abs(+(a.first_air_date||a.release_date||'0').slice(0,4)-(+root.year||0))-Math.abs(+(b.first_air_date||b.release_date||'0').slice(0,4)-(+root.year||0))).forEach(x=>add(ty,x));
+    if(out.length>=4)break;
   }
-  return null;
+  return out.slice(0,4);
 }
 async function loadWhere(){
   const id=cur?.id, fr=cur?.fr; if(!fr||!tmdbKey)return;
   let w=WP[fr.root];
-  if(!w||Date.now()-w.t>3*864e5){
+  const empty=w&&!['flatrate','free','ads','rent','buy'].some(k=>w.es?.[k]?.length);
+  if(!w||!w.m&&!w.fix||Date.now()-w.t>(empty?6*3600e3:3*864e5)||w.force){
     cur.wpLoading=true; rerender();
-    try{const m=await tmdbMatch(fr); let es=null;
-      if(m){const p=await tmdb(`/${m.type}/${m.id}/watch/providers`);es=p.results?.ES||{}}
-      w={t:Date.now(),m,es};WP[fr.root]=w;saveWP();
+    try{const fix=WP[fr.root]?.fix; let m=null, es=null;
+      const cands=fix?[fix]:await tmdbCands(fr);
+      for(const c of cands){const p=await tmdb(`/${c.type}/${c.id}/watch/providers`),e=p.results?.ES||{};
+        if(!m){m=c;es=e}
+        if(['flatrate','free','ads','rent','buy'].some(k=>e[k]?.length)){m=c;es=e;break}}
+      w={t:Date.now(),m,es,fix};WP[fr.root]=w;saveWP();
     }catch(e){if(cur?.id===id){cur.wpLoading=false;cur.wpErr=e.message==='KEY'?'Tu clave de TMDB no funciona. Revísala en Perfil.':'No se pudo consultar dónde verlo.';rerender()}return}
   }
   if(cur?.id!==id)return; cur.wpLoading=false; cur.wp=w; rerender();
@@ -1144,7 +1148,13 @@ function esHTML(){
   if(!w.m)return `<p class="note" style="margin:6px 0 0">No he encontrado este anime en JustWatch.</p>`;
   const es=w.es||{}, grp=(t,arr)=>{const seen=new Set(),a=(arr||[]).filter(x=>!seen.has(x.provider_id)&&seen.add(x.provider_id));return a.length?`<div class="wg"><small>${t}</small><div class="wl2">${a.map(x=>`<a href="${esc(es.link||'https://www.justwatch.com/es')}" target="_blank" rel="noopener" title="${esc(x.provider_name)}"><img src="https://image.tmdb.org/t/p/w92${esc(x.provider_logo_path||x.logo_path)}" alt=""><span>${esc(x.provider_name)}</span></a>`).join('')}</div></div>`:''};
   const body=grp('Incluido en suscripción',[...(es.flatrate||[]),...(es.free||[]),...(es.ads||[])])+grp('Alquiler',es.rent)+grp('Compra',es.buy);
-  return body?body+`<p class="note" style="margin:6px 0 0">En España, según JustWatch.</p>`:`<p class="note" style="margin:6px 0 0">Ahora mismo no está en ninguna plataforma en España, según JustWatch.</p>`;
+  const root=cur.fr.chain.find(x=>x.id===cur.fr.root)||cur.fr.chain[0];
+  const jw=`https://www.justwatch.com/es/buscar?q=${encodeURIComponent(root.title||'')}`;
+  return (body?body+`<p class="note" style="margin:6px 0 0">En España, según JustWatch.</p>`:`<p class="note" style="margin:6px 0 0">JustWatch no tiene plataformas en España para esta ficha.</p>`)
+    +`<details class="wmore"><summary>Encontrado como «${esc(w.m.name)}»${w.m.year?' ('+esc(w.m.year)+')':''}. ¿No es este?</summary>
+      <p style="margin:4px 0 8px">Abre <a href="${esc(jw)}" target="_blank" rel="noopener">JustWatch</a> para comprobarlo. Si la ficha es otra, busca el anime en themoviedb.org y pega aquí su enlace:</p>
+      <input class="fld" id="tmFix" placeholder="https://www.themoviedb.org/tv/…" value="${w.fix?esc(`https://www.themoviedb.org/${w.fix.type}/${w.fix.id}`):''}" autocapitalize="off" spellcheck="false">
+      <div class="btns"><button class="btn pri" data-tmfix>Usar esta ficha</button><button class="btn" data-tmre>Volver a buscar</button></div></details>`;
 }
 $('#tkey').value=tmdbKey;
 $('#tkSave').addEventListener('click',async()=>{
@@ -1243,6 +1253,9 @@ $('#pn').addEventListener('click',ev=>{
     if(v.length<2){toast('Pon al menos dos temporadas');return}
     SPL[id]=v;saveSPL();openSea=new Set();rerender();toast('División guardada');return}
   if(sd){delete SPL[sd.dataset.spldel];saveSPL();openSea=new Set();rerender();return}
+  if(T.closest('[data-tmfix]')&&cur?.fr){const m=/themoviedb\.org\/(tv|movie)\/(\d+)/.exec($('#tmFix').value||'');if(!m)return toast('Pega un enlace de themoviedb.org/tv/… o /movie/…');
+    WP[cur.fr.root]={t:0,fix:{type:m[1],id:+m[2],name:'ficha elegida a mano'}};saveWP();cur.wp=null;loadWhere();return}
+  if(T.closest('[data-tmre]')&&cur?.fr){delete WP[cur.fr.root];saveWP();cur.wp=null;cur.wpErr='';loadWhere();return}
   if(T.closest('[data-orig]')){showOrig=!showOrig;rerender();return}
   if(T.closest('[data-imsave]')&&cur?.fr){const r=cur.fr.root,rec=IM[r]||{},idv=($('#imId').value.match(/tt\d+/)||[''])[0];
     rec.fix={id:idv,off:Math.max(0,parseInt($('#imOff').value)||0)}; if(rec.data)rec.data.fixid='\u0000'; IM[r]=rec; saveIM(); cur.im=null; rerender(); loadImdb(); return}
