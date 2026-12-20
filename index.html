@@ -165,6 +165,7 @@ nav.tabs button.on{color:var(--acc)}
 .fld{width:100%;height:44px;border-radius:10px;border:1px solid var(--bg3);background:var(--bg);padding:0 12px;font-size:16px;margin-bottom:10px}
 .seg{display:flex;gap:8px}.seg .chip{flex:1}
 </style>
+    <div class="box" id="acctBox"></div>
     <div class="box yr" id="yearBox"></div>
     <div class="box"><h2>Tus notas</h2><div class="hist" id="hist"></div></div>
     <div class="box"><h2>Géneros que más ves</h2><div class="bars" id="genres"></div></div>
@@ -234,6 +235,18 @@ nav.tabs button.on{color:var(--acc)}
 .fav.on{color:var(--acc);font-weight:800}
 .desc{padding:0 16px;font-size:15px;color:var(--ink2);white-space:pre-line}
 .ext{display:block;padding:14px 16px 0;color:var(--mute);font-size:13px}
+.authov{position:fixed;inset:0;z-index:12;background:var(--bg);overflow-y:auto;padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 30px)}
+.authov .in{max-width:420px;margin:0 auto}
+.authov h2{font-size:30px;margin:8px 0 6px}.authov h2 i{font-style:normal;color:var(--acc)}
+.authov p{color:var(--mute);margin:0 0 18px}
+.authov label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.authov input{width:100%;height:48px;border-radius:12px;border:1px solid var(--bg3);background:var(--bg2);padding:0 14px;font-size:16px}
+.authov .go{width:100%;height:50px;margin-top:20px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:16px}
+.authov .go:disabled{opacity:.6}
+.authov .lnk{display:block;width:100%;min-height:44px;margin-top:8px;color:var(--mute);font-size:14px;text-decoration:underline}
+.authov .err{color:var(--acc);font-size:14px;min-height:20px;margin-top:10px}
+.authov .hint{font-size:12px;color:var(--mute);margin-top:4px}
+.authov .hint.ok{color:var(--watch)}.authov .hint.bad{color:var(--acc)}
 #friend{position:fixed;inset:0;z-index:9;background:var(--bg);overflow-y:auto;padding-bottom:calc(var(--sb) + 30px)}
 #friend .fhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(var(--st) + 14px) 16px 12px;background:var(--bg)}
 #friend .fhead h2{font-size:24px}#friend .fhead small{color:var(--mute);font-size:13px}
@@ -314,7 +327,8 @@ let db={}, FC={m:{},r:{}}, idx={};
 try{db=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){db={}}
 try{FC=JSON.parse(localStorage.getItem(FKEY)||'null')||FC}catch(e){}
 const reidx=()=>{idx={};for(const e of Object.values(db))(e.chain||[e.id]).forEach(i=>idx[i]=e.id)};
-const save=()=>{reidx();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+let pushSoon=()=>{};
+const save=()=>{reidx();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){};pushSoon()};
 const saveFC=()=>{try{localStorage.setItem(FKEY,JSON.stringify(FC))}catch(e){}};
 reidx();
 const entryOf=id=>db[idx[id]??id];
@@ -708,6 +722,7 @@ $('#yearBox').addEventListener('click',async ev=>{
     $('#yOut').innerHTML=`<img id="yImg" alt="Tu resumen del año"><p class="note">Mantén pulsada la imagen para guardarla.</p>`;$('#yImg').src=URL.createObjectURL(b)},'image/png');
 });
 function drawProfile(){
+  drawAcct();
   const all=Object.values(db), seen=all.filter(x=>x.status==='visto'), rated=all.filter(x=>x.rating);
   const avg=rated.length?(rated.reduce((s,x)=>s+x.rating,0)/rated.length/2).toFixed(1).replace('.',','):'–';
   const eps=all.reduce((s,x)=>s+(x.status==='visto'?Math.max(epSum(x),x.episodes||0):epSum(x)),0);
@@ -1100,6 +1115,147 @@ let theme='dark';try{theme=localStorage.getItem(THK)||'dark'}catch(e){}
 applyTheme(theme);
 $('#themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;theme=b.dataset.th;try{localStorage.setItem(THK,theme)}catch(_){}applyTheme(theme)});
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>theme==='auto'&&applyTheme('auto'))}catch(e){}
+
+/* ---------- cuenta y sincronización (Supabase) ---------- */
+const SB='https://rqfrugefaxiuqcogyjdg.supabase.co', SBK='sb_publishable_pB0rniSosKvnUpzqF1_tjA_H4AP-reL';
+const SKEY='kanso.sess', DELK='kanso.del', OWNK='kanso.owner', LSK='kanso.lastsync';
+let SES=null, DEL={}, syncing=false, lastSync=0, syncErr='';
+try{SES=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
+try{DEL=JSON.parse(localStorage.getItem(DELK)||'{}')||{}}catch(e){}
+try{lastSync=+localStorage.getItem(LSK)||0}catch(e){}
+const saveSES=()=>{try{SES?localStorage.setItem(SKEY,JSON.stringify(SES)):localStorage.removeItem(SKEY)}catch(e){}};
+async function sbFetch(path,opt={}){
+  const r=await fetch(SB+path,{...opt,headers:{apikey:SBK,'Content-Type':'application/json',...(opt.headers||{})}});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const e=new Error(j?.error||j?.msg||j?.message||j?.error_description||('Error '+r.status));e.status=r.status;throw e}
+  return j;
+}
+async function token(){
+  if(!SES)throw new Error('nosession');
+  if(SES.expires_at*1000-Date.now()<90e3){
+    try{const j=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:SES.refresh_token})});
+      SES={...SES,access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+j.expires_in};saveSES();}
+    catch(e){if(e.status===400||e.status===401){SES=null;saveSES();drawAcct();toast('Tu sesión ha caducado. Vuelve a iniciar sesión.')}throw e}
+  }
+  return SES.access_token;
+}
+const authed=async(path,opt={})=>sbFetch(path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+await token()}});
+function mergeRemote(R){
+  const rdb=R?.db||{}, rdel=R?.del||{}, out={}, dl={...DEL};
+  for(const k in rdel)dl[k]=Math.max(dl[k]||0,rdel[k]);
+  for(const k of new Set([...Object.keys(db),...Object.keys(rdb)])){
+    const a=db[k],b=rdb[k],w=!a?b:!b?a:((b.updated||0)>(a.updated||0)?b:a);
+    if(w&&!(dl[k]&&dl[k]>=(w.updated||0)))out[k]=w;
+  }
+  const cut=Date.now()-60*864e5;for(const k in dl)if(dl[k]<cut)delete dl[k];
+  if(R?.spl)for(const k in R.spl)if(!SPL[k])SPL[k]=R.spl[k];
+  return {db:out,del:dl};
+}
+let known=new Set();try{known=new Set(JSON.parse(localStorage.getItem('kanso.known')||'[]'))}catch(e){}
+async function syncNow(silent){
+  if(!SES||syncing)return; syncing=true; syncErr=''; drawAcct();
+  try{
+    const now=Date.now(); for(const k of known)if(!db[k])DEL[k]=Math.max(DEL[k]||0,now);
+    const rows=await authed(`/rest/v1/user_data?select=data,updated_at&user_id=eq.${SES.user.id}`);
+    const owner=localStorage.getItem(OWNK);
+    let M;
+    if(owner&&owner!==SES.user.id){M={db:rows[0]?.data?.db||{},del:rows[0]?.data?.del||{}};SPL=rows[0]?.data?.spl||{};}
+    else M=mergeRemote(rows[0]?.data);
+    db=M.db; DEL=M.del; reidx();
+    try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(DELK,JSON.stringify(DEL));saveSPL()}catch(e){}
+    await authed('/rest/v1/user_data',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({user_id:SES.user.id,data:{v:1,db,del:DEL,spl:SPL},updated_at:new Date().toISOString()})});
+    known=new Set(Object.keys(db)); lastSync=Date.now();
+    try{localStorage.setItem('kanso.known',JSON.stringify([...known]));localStorage.setItem(OWNK,SES.user.id);localStorage.setItem(LSK,String(lastSync))}catch(e){}
+    refresh(); if(cur)rerender();
+  }catch(e){if(e.message!=='nosession')syncErr=navigator.onLine?'No se pudo sincronizar. Se reintentará sola.':'Sin conexión: se sincronizará cuando vuelvas a tener internet.';if(!silent&&syncErr)toast(syncErr)}
+  finally{syncing=false;drawAcct()}
+}
+let pushT;pushSoon=()=>{if(!SES)return;clearTimeout(pushT);pushT=setTimeout(()=>syncNow(true),1500)};
+const ago=t=>{if(!t)return 'nunca';const s=(Date.now()-t)/1000;return s<60?'hace un momento':s<3600?`hace ${Math.round(s/60)} min`:s<86400?`hace ${Math.round(s/3600)} h`:new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})};
+function drawAcct(){
+  const b=$('#acctBox');if(!b)return;
+  b.innerHTML=SES?`<h2>Tu cuenta</h2><p style="margin:0">@${esc(SES.username||'')}<br><small style="color:var(--mute)">${esc(SES.user?.email||'')}</small></p>
+    <p class="note">${syncing?'Sincronizando…':syncErr?esc(syncErr):'Tus listas están guardadas en la nube. Última sincronización: '+esc(ago(lastSync))+'.'}</p>
+    <div class="btns"><button class="btn" id="syncBtn">Sincronizar ahora</button><button class="btn" id="logoutBtn">Cerrar sesión</button></div>`
+  :`<h2>Tu cuenta</h2><p class="note" style="margin-top:0">Crea una cuenta para guardar tus listas en la nube y usarlas en cualquier dispositivo.</p>
+    <div class="btns"><button class="btn pri" data-auth="signup">Crear cuenta</button><button class="btn" data-auth="login">Iniciar sesión</button></div>`;
+}
+$('#acctBox').addEventListener('click',async e=>{
+  const a=e.target.closest('[data-auth]');if(a)return openAuth(a.dataset.auth);
+  if(e.target.closest('#syncBtn'))return syncNow(false);
+  if(e.target.closest('#logoutBtn')){await syncNow(true);try{if(SES)await authed('/auth/v1/logout',{method:'POST'})}catch(_){}SES=null;saveSES();drawAcct();toast('Sesión cerrada. Tus listas siguen en este móvil.')}
+});
+function authHTML(mode){
+  const T={login:'Inicia sesión',signup:'Crea tu cuenta',forgot:'Recuperar contraseña',reset:'Nueva contraseña'}[mode];
+  const body=mode==='login'?`<form id="authF" autocomplete="on">
+      <label for="aLogin">Usuario o correo</label><input id="aLogin" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+      <label for="aPass">Contraseña</label><input id="aPass" name="password" type="password" autocomplete="current-password" required>
+      <div class="err" id="aErr"></div><button class="go" type="submit">Entrar</button></form>
+      <button class="lnk" data-am="forgot">¿Has olvidado tu contraseña?</button><button class="lnk" data-am="signup">¿No tienes cuenta? Crea una</button>`
+    :mode==='signup'?`<form id="authF" autocomplete="on">
+      <label for="aEmail">Correo</label><input id="aEmail" name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+      <label for="aUser">Nombre de usuario</label><input id="aUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="20"><div class="hint" id="aUHint">De 3 a 20 caracteres: letras, números, punto o guion bajo.</div>
+      <label for="aPass">Contraseña</label><input id="aPass" name="new-password" type="password" autocomplete="new-password" minlength="8" required><div class="hint">Mínimo 8 caracteres.</div>
+      <label for="aPass2">Repite la contraseña</label><input id="aPass2" type="password" autocomplete="new-password" minlength="8" required>
+      <div class="err" id="aErr"></div><button class="go" type="submit">Crear cuenta</button></form>
+      <button class="lnk" data-am="login">¿Ya tienes cuenta? Inicia sesión</button>`
+    :mode==='forgot'?`<form id="authF"><label for="aEmail">Tu correo</label><input id="aEmail" type="email" autocomplete="email" autocapitalize="off" required>
+      <div class="err" id="aErr"></div><button class="go" type="submit">Enviarme un enlace</button></form><button class="lnk" data-am="login">Volver</button>`
+    :`<form id="authF"><input type="text" name="username" autocomplete="username" value="${esc(AUTH.user||'')}" hidden>
+      <label for="aPass">Nueva contraseña</label><input id="aPass" type="password" autocomplete="new-password" minlength="8" required>
+      <div class="err" id="aErr"></div><button class="go" type="submit">Guardar contraseña</button></form>`;
+  return `<div class="in"><h2>Kans<i>ō</i></h2><p>${T}${mode==='signup'?': guarda tus listas en la nube y úsalas en cualquier dispositivo.':''}</p>${body}
+    ${mode==='login'||mode==='signup'?'<button class="lnk" data-am="close">Ahora no, seguir sin cuenta</button>':mode==='forgot'?'':''}</div>`;
+}
+let AUTH={mode:null};
+function openAuth(mode){
+  let ov=$('#authOv');
+  if(!ov){ov=document.createElement('div');ov.id='authOv';ov.className='authov';document.body.append(ov);
+    ov.addEventListener('click',e=>{const m=e.target.closest('[data-am]');if(!m)return;if(m.dataset.am==='close')return closeAuth();openAuth(m.dataset.am)});
+    ov.addEventListener('submit',e=>{e.preventDefault();submitAuth()});
+    ov.addEventListener('input',e=>{if(e.target.id==='aUser')checkUser(e.target.value)});}
+  AUTH.mode=mode; ov.hidden=false; ov.innerHTML=authHTML(mode); document.body.style.overflow='hidden';
+  try{localStorage.setItem('kanso.welcomed','1')}catch(e){}
+}
+function closeAuth(){const ov=$('#authOv');if(ov)ov.hidden=true;document.body.style.overflow=''}
+let ucT;function checkUser(v){const hint=$('#aUHint');clearTimeout(ucT);v=v.trim().toLowerCase();
+  if(!/^[a-z0-9_.]{3,20}$/.test(v)){hint.className='hint';hint.textContent='De 3 a 20 caracteres: letras, números, punto o guion bajo.';return}
+  ucT=setTimeout(async()=>{try{const ok=(await sbFetch('/functions/v1/auth',{method:'POST',body:JSON.stringify({action:'check',username:v})}))?.available;
+    if($('#aUser')?.value.trim().toLowerCase()!==v)return;hint.className='hint '+(ok?'ok':'bad');hint.textContent=ok?'✓ Disponible':'Ese nombre ya está cogido'}catch(e){}},400)}
+async function submitAuth(){
+  const err=$('#aErr'),btn=$('#authOv .go');err.textContent='';btn.disabled=true;
+  try{
+    if(AUTH.mode==='signup'){
+      if($('#aPass').value!==$('#aPass2').value)throw new Error('Las contraseñas no coinciden.');
+      const j=await sbFetch('/functions/v1/auth',{method:'POST',body:JSON.stringify({action:'signup',email:$('#aEmail').value,username:$('#aUser').value,password:$('#aPass').value})});
+      await gotSession(j,'¡Cuenta creada! Tus listas ya se guardan en la nube.');
+    }else if(AUTH.mode==='login'){
+      const j=await sbFetch('/functions/v1/auth',{method:'POST',body:JSON.stringify({action:'login',login:$('#aLogin').value,password:$('#aPass').value})});
+      await gotSession(j,'Sesión iniciada');
+    }else if(AUTH.mode==='forgot'){
+      await sbFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:JSON.stringify({email:$('#aEmail').value.trim()})});
+      err.style.color='var(--watch)';err.textContent='Si ese correo tiene cuenta, te llegará un enlace en unos minutos. Ábrelo desde este móvil.';
+    }else if(AUTH.mode==='reset'){
+      await sbFetch('/auth/v1/user',{method:'PUT',headers:{Authorization:'Bearer '+AUTH.tok.access_token},body:JSON.stringify({password:$('#aPass').value})});
+      const p=await sbFetch(`/rest/v1/profiles?select=username&id=eq.${AUTH.tok.user.id}`,{headers:{Authorization:'Bearer '+AUTH.tok.access_token}});
+      await gotSession({...AUTH.tok,username:p[0]?.username||''},'Contraseña cambiada');
+    }
+  }catch(e){err.style.color='';err.textContent=navigator.onLine?(e.message.startsWith('Error ')?'Algo ha fallado. Inténtalo de nuevo.':e.message):'Sin conexión a internet.'}
+  finally{if(btn)btn.disabled=false}
+}
+async function gotSession(j,msg){SES={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at,user:j.user,username:j.username};saveSES();closeAuth();drawAcct();toast(msg);await syncNow(false)}
+(function(){const hs=new URLSearchParams(location.hash.slice(1));
+  if(hs.get('type')==='recovery'&&hs.get('access_token')){
+    const at=hs.get('access_token');let u={};try{u=JSON.parse(atob(at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}
+    AUTH.tok={access_token:at,refresh_token:hs.get('refresh_token'),expires_at:+hs.get('expires_at')||Math.floor(Date.now()/1000)+3600,user:{id:u.sub,email:u.email}};AUTH.user=u.email;
+    history.replaceState(null,'',location.pathname);setTimeout(()=>openAuth('reset'),200);
+  }else if(hs.get('error_description')){history.replaceState(null,'',location.pathname);setTimeout(()=>toast('El enlace ha caducado. Pide otro.'),500)}
+})();
+drawAcct();
+if(SES)setTimeout(()=>syncNow(true),800);
+else{let w=null;try{w=localStorage.getItem('kanso.welcomed')}catch(e){} if(!w&&!/^#p=/.test(location.hash))setTimeout(()=>openAuth('signup'),600)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES&&Date.now()-lastSync>60e3)syncNow(true)});
 
 /* ---------- perfil compartible ---------- */
 const b64u={enc:u8=>{let s='';u8.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
