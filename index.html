@@ -528,10 +528,10 @@ const info=n=>({id:n.id,idMal:n.idMal||0,dur:n.duration||0,title:n.title?.englis
   aired:n.nextAiringEpisode?n.nextAiringEpisode.episode-1:0,airing:n.status==='RELEASING'||n.status==='NOT_YET_RELEASED',upcoming:n.status==='NOT_YET_RELEASED',
   links:(n.relations?.edges||[]).filter(e=>LINK.has(e.relationType)&&e.node?.type==='ANIME').map(e=>e.node.id),
   sides:(n.relations?.edges||[]).filter(e=>XREL.has(e.relationType)&&e.node?.type==='ANIME').map(e=>e.node.id)});
-const XREL=new Set(['SIDE_STORY','OTHER','SPIN_OFF']), XFMT=new Set(['SPECIAL','OVA','ONA','TV_SHORT','MOVIE']);
+const XREL=new Set(['SIDE_STORY','OTHER']), XFMT=new Set(['SPECIAL','OVA','ONA','TV_SHORT','MOVIE']);
 async function resolveFr(id){
   const c=FC.m[id]&&FC.r[FC.m[id]];
-  if(c&&c.v===3&&Date.now()-c.t<(c.chain.some(s=>s.airing)?864e5:30*864e5)) return c;
+  if(c&&c.v===4&&Date.now()-c.t<(c.chain.some(s=>s.airing)?864e5:30*864e5)) return c;
   try{
     const known={}, comp=[], seen=new Set([id]), q=[id]; let calls=0;
     while(q.length&&comp.length<30){
@@ -546,8 +546,8 @@ async function resolveFr(id){
     const root=(comp.find(s=>SER.has(s.format))||comp[0]).id, inC=new Set(comp.map(s=>s.id));
     const xid=[...new Set(comp.flatMap(s=>s.sides||[]))].filter(i=>!inC.has(i)).slice(0,10);
     let more=0; for(const i of xid) if(!known[i]&&more++<4){try{const M=(await gql(Q_FR,{id:i})).Media;known[M.id]=info(M)}catch(_){}}
-    const extras=xid.map(i=>known[i]).filter(k=>k&&XFMT.has(k.format)&&(k.episodes||k.aired||1)<=26).sort((a,b)=>a.d[0]-b.d[0]||a.d[1]-b.d[1]||a.d[2]-b.d[2]||a.id-b.id).map(({links,sides,d,...s})=>s);
-    const fr={v:3,t:Date.now(),root,chain:comp.map(({links,sides,d,...s})=>s),extras};
+    const extras=xid.map(i=>known[i]).filter(k=>k&&XFMT.has(k.format)&&(k.episodes||k.aired||1)<=26&&!(k.dur&&k.dur<8)&&!/\bchibi\b|mini ?theat/i.test(k.title+' '+k.romaji)).sort((a,b)=>a.d[0]-b.d[0]||a.d[1]-b.d[1]||a.d[2]-b.d[2]||a.id-b.id).map(({links,sides,d,...s})=>s);
+    const fr={v:4,t:Date.now(),root,chain:comp.map(({links,sides,d,...s})=>s),extras};
     if(FC.r[root]) for(const s of FC.r[root].chain) if(FC.m[s.id]===root) delete FC.m[s.id];
     FC.r[root]=fr; comp.forEach(s=>FC.m[s.id]=root); saveFC(); return fr;
   }catch(err){ if(c) return c; throw err; }
