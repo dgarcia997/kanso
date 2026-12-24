@@ -760,7 +760,7 @@ function cardHTML(m){
   return `<button class="card" data-id="${esc(m.id)}">
     <div class="poster">${s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="">`:''}${scoreOf(m)?`<span class="sc"><b>★</b> ${scoreOf(m)}</span>`:''}${u?.status?`<span class="rib s-${esc(u.status)}">${RIB[u.status]||''}</span>`:''}${u?.status==='viendo'&&ep&&tot?`<span class="pg"><i style="width:${Math.min(100,ep/tot*100)}%"></i></span>`:''}</div>
     <div class="t">${esc(s.title)}</div>
-    ${u?.status==='viendo'&&ep?`<div class="m">Ep. ${esc(ep)}${tot?' / '+esc(tot):''}</div>`:u?.rating?`<div class="r">${stars(u.rating)}</div>`:`<div class="m">${esc([s.year,sub].filter(Boolean).join(' · '))}</div>`}
+    ${u?.status==='viendo'&&u.news?`<div class="m" style="color:var(--watch);font-weight:800">✨ Novedades</div>`:u?.status==='viendo'&&ep?`<div class="m">Ep. ${esc(ep)}${tot?' / '+esc(tot):''}</div>`:u?.rating?`<div class="r">${stars(u.rating)}</div>`:`<div class="m">${esc([s.year,sub].filter(Boolean).join(' · '))}</div>`}
   </button>`;
 }
 const skel=n=>Array.from({length:n},()=>'<div class="card skel"><div class="poster"></div></div>').join('');
@@ -917,7 +917,7 @@ function openQuick(id){
       if(ev.target.closest('.bd'))return closeQuick();
       if(ev.target.closest('[data-qopen]')){const i=QID;closeQuick();return openSheet(i)}
       const st=ev.target.closest('[data-qst]');
-      if(st){const k=st.dataset.qst;await quickSet(QID,(e,fr)=>{e.status=e.status===k?'':k;if(e.status==='visto'){e.date=e.date||today();for(const x of fr.chain)if(x.episodes&&!x.upcoming)e.seasons[x.id]={...(e.seasons[x.id]||{}),ep:x.episodes}}});drawQuick();return}
+      if(st){const k=st.dataset.qst;await quickSet(QID,(e,fr)=>{e.status=e.status===k?'':k;if(e.status==='visto'){if(e.news){e.date=today();delete e.news}e.date=e.date||today();for(const x of fr.chain)if(x.episodes&&!x.upcoming)e.seasons[x.id]={...(e.seasons[x.id]||{}),ep:x.episodes}}});drawQuick();return}
       const sv=ev.target.closest('.stars svg');
       if(sv){const v=starVal(sv,ev);await quickSet(QID,(e,fr)=>{e.rating=e.rating===v?0:v;if(e.rating&&!e.status){e.status='visto';e.date=e.date||today();for(const x of fr.chain)if(x.episodes&&!x.upcoming)e.seasons[x.id]={...(e.seasons[x.id]||{}),ep:x.episodes}}});drawQuick()}
     });}
@@ -1247,6 +1247,7 @@ function sheetHTML(){
       <div class="rate"><div class="stars" id="stars" aria-label="Valoración del anime completo">${starRow(e.rating||0)}</div><div class="val">${e.rating?(e.rating/2).toString().replace('.',',')+' / 5':'Sin nota'}</div></div>
       <div class="sum">Llevas <b>${seenEp}</b> de ${totEp||'?'} episodios${ch.length>1?' en '+ch.length+' temporadas':''}</div>
       ${totEp?`<div class="pbar"><i style="width:${Math.min(100,seenEp/totEp*100)}%"></i></div>`:''}
+      ${e.news&&e.status==='viendo'?`<div class="done" style="color:var(--watch)">✨ Novedades desde que lo terminaste: ${esc(e.news.items.map(i=>i.t==='season'?'nueva temporada'+(i.title?' ('+i.title+')':''):i.t==='special'?'nuevo especial'+(i.title?' ('+i.title+')':''):'nuevos episodios').filter((v,i,a)=>a.indexOf(v)===i).join(', '))}</div>`:''}
       ${allDone&&e.status!=='visto'?`<div class="done">¡Lo has terminado todo! <button data-fin>Marcar como visto</button></div>`:''}
       ${!allDone&&e.status!=='visto'&&next?`<div class="cont"><span>Siguiente: <b>${esc(ch.length>1?short(next,root):'')}</b>${next.format==='MOVIE'||next.episodes===1?'':' Ep. '+((e.seasons?.[next.id]?.ep||0)+1)}</span><button data-sp="${next.id}" data-d="1">+1 visto</button></div>`:''}
       ${whereHTML(R)}
@@ -1320,9 +1321,9 @@ $('#pn').addEventListener('click',ev=>{
     rec.fix={id:idv,off:Math.max(0,parseInt($('#imOff').value)||0)}; if(rec.data)rec.data.fixid='\u0000'; IM[r]=rec; saveIM(); cur.im=null; rerender(); loadImdb(); return}
   if(!cur?.fr)return;
   let b;
-  if(b=T.closest('[data-st]')){const e=ent(),k=b.dataset.st,nx=e.status===k?'':k;e.status=nx;if(nx==='visto'){e.date=e.date||today();fillAll(e)}return commit(e)}
+  if(b=T.closest('[data-st]')){const e=ent(),k=b.dataset.st,nx=e.status===k?'':k;e.status=nx;if(nx==='visto'){if(e.news){e.date=today();delete e.news}e.date=e.date||today();fillAll(e)}return commit(e)}
   if(T.closest('[data-fav]')){const e=ent();e.fav=!e.fav;return commit(e)}
-  if(T.closest('[data-fin]')){const e=ent();e.status='visto';e.date=e.date||today();return commit(e)}
+  if(T.closest('[data-fin]')){const e=ent();e.status='visto';e.date=today();delete e.news;return commit(e)}
   if(b=T.closest('[data-sp]')){const e=ent(),id=b.dataset.sp,d=+b.dataset.d,x=findX(id),s=e.seasons[id]||{};
     let ep=Math.max(0,(s.ep||0)+d); if(x?.episodes)ep=Math.min(ep,x.episodes); e.seasons[id]={...s,ep}; if(d>0)startWatching(e); return commit(e)}
   if(b=T.closest('[data-mv]')){const e=ent(),id=b.dataset.mv,x=findX(id),s=e.seasons[id]||{};
@@ -1382,6 +1383,35 @@ function drawForYou(){
   $('#calDot').hidden=!tot;
   try{if(navigator.setAppBadge){tot?navigator.setAppBadge(tot):navigator.clearAppBadge()}}catch(e){}
   if(view==='cal')drawCal();
+}
+/* vistos con novedades: pasan solos a «Viendo» */
+const QNEW=`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){id status episodes nextAiringEpisode{episode} relations{edges{relationType node{id type format status episodes duration title{romaji english} startDate{year month day}}}}}}}`;
+async function checkNews(force){
+  let last=0;try{last=+localStorage.getItem('kanso.ncheck')||0}catch(e){}
+  if(!force&&Date.now()-last<12*3600e3)return;
+  const ents=Object.values(db).filter(e=>e.status==='visto'&&e.id>0);if(!ents.length)return;
+  const ids=[...new Set(ents.flatMap(e=>(e.chain||[e.id]).filter(i=>i>0)))], M={};
+  try{for(let i=0;i<ids.length;i+=50){const d=await gql(QNEW,{ids:ids.slice(i,i+50)},1);d.Page.media.forEach(m=>M[m.id]=m);if(i+50<ids.length)await wait(700)}}catch(e){return}
+  try{localStorage.setItem('kanso.ncheck',String(Date.now()))}catch(e){}
+  const moved=[];
+  for(const e of ents){
+    const chain=new Set(e.chain||[e.id]), ex=new Set(((FC.r[e.id]||{}).extras||[]).map(x=>x.id)), done=new Set(e.newSeen||[]), found=[];
+    const since=e.date?new Date(e.date+'T00:00').getTime():Date.now()-365*864e5;
+    for(const sid of chain){const m=M[sid];if(!m)continue;
+      const aired=m.nextAiringEpisode?m.nextAiringEpisode.episode-1:(m.status==='FINISHED'?(m.episodes||0):0), ep=e.seasons?.[sid]?.ep;
+      if(ep!=null&&aired>ep&&!done.has(sid+':'+aired))found.push({k:sid+':'+aired,t:'ep'});
+      for(const r of m.relations?.edges||[]){const n=r.node;if(n.type!=='ANIME'||chain.has(n.id)||done.has(String(n.id))||!['RELEASING','FINISHED'].includes(n.status))continue;
+        const st=n.startDate?.year?new Date(n.startDate.year,(n.startDate.month||1)-1,n.startDate.day||1).getTime():0;
+        if(r.relationType==='SEQUEL'&&n.format!=='MUSIC')found.push({k:String(n.id),t:'season',title:n.title?.english||n.title?.romaji});
+        else if(r.relationType==='SIDE_STORY'&&XFMT.has(n.format)&&!ex.has(n.id)&&st>=since&&!(n.duration&&n.duration<8)&&!/\bchibi\b/i.test((n.title?.english||'')+' '+(n.title?.romaji||'')))found.push({k:String(n.id),t:'special',title:n.title?.english||n.title?.romaji});
+      }
+    }
+    if(found.length){e.status='viendo';e.newSeen=[...done,...found.map(f=>f.k)];e.news={at:Date.now(),items:found.map(f=>({t:f.t,title:f.title||''}))};e.updated=Date.now();
+      delete FC.r[e.id];for(const k in FC.m)if(FC.m[k]===e.id)delete FC.m[k];moved.push(e)}
+  }
+  if(!moved.length)return;
+  saveFC();save();refresh();loadForYou(true);
+  toast(moved.length===1?`Hay novedades de ${moved[0].title}: lo he pasado a «Viendo»`:`${moved.length} animes vistos tienen novedades: los he pasado a «Viendo»`);
 }
 const QS=`query($from:Int,$to:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){airingAt episode media{id isAdult format popularity averageScore bannerImage title{romaji english} coverImage{large color} startDate{year month day} genres episodes}}}}`;
 const dayStart=(off=0)=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()+off).getTime()};
@@ -1976,6 +2006,7 @@ function refresh(){
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
 drawSorts(); browse();
 setTimeout(()=>loadForYou(),2500);
+setTimeout(()=>checkNews(),7000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadForYou()});
 if('serviceWorker' in navigator){
   const hadCtl=!!navigator.serviceWorker.controller; let reloaded=false;
