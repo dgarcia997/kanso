@@ -1428,7 +1428,17 @@ let NEWS={per:{},ann:{},seen:0};
 try{NEWS={...NEWS,...JSON.parse(localStorage.getItem(NK)||'{}')}}catch(e){}
 let MALID={};try{MALID=JSON.parse(localStorage.getItem(MK)||'{}')||{}}catch(e){}
 const saveNEWS=()=>{try{localStorage.setItem(NK,JSON.stringify(NEWS));localStorage.setItem(MK,JSON.stringify(MALID))}catch(e){try{NEWS.per={};localStorage.setItem(NK,JSON.stringify(NEWS))}catch(_){}}};
-let NF='all', newsBusy=false;
+let NF='all', newsBusy=false, SYN={};try{SYN=JSON.parse(localStorage.getItem('kanso.syn')||'{}')||{}}catch(e){}
+const STOPV=new Set(['anime','the movie','season','movie','special','specials','love','world','one','hero','hero academia','girls','boys','school','monster','monsters','blue','black','red','zero','orb','tower','ranma','ghost','dragon','summer','winter','spring','fall','sakura','hana','kimi','boku']);
+function variants(t){const out=new Set(), add=s=>{s=norm(s).replace(/[^a-z0-9]+/g,' ').trim();if(s.length>=5&&!STOPV.has(s))out.add(s)};
+  for(const n of [t.title,db[t.id]?.romaji,...(SYN[t.id]||[])]){if(!n)continue;add(n);const pre=n.split(/[:\-–(]/)[0];if(pre&&pre.length>=6)add(pre);add(n.replace(/\b(season|part|cour)\s*\d+\b|\b\d+(st|nd|rd|th)\s+season\b|\bfinal season\b/gi,''))}
+  return [...out]}
+function matchNews(){
+  const tg=NEWS.tg||[], V=tg.map(t=>({t,v:variants(t)})).filter(x=>x.v.length), out=[];
+  for(const it of NEWS.feed||[]){const txt=' '+it.tx.replace(/[^a-z0-9]+/g,' ')+' ';
+    const hit=V.find(x=>x.v.some(v=>txt.includes(' '+v+' ')));
+    if(hit)out.push({...it,aid:hit.t.id,anime:db[hit.t.id]?.title||hit.t.title,cover:db[hit.t.id]?.cover||hit.t.cover,rec:!db[hit.t.id]?.status,ts:new Date(it.date).getTime()})}
+  return out}
 function newsTargets(){
   const mine=Object.values(db).filter(e=>e.status).sort((a,b)=>({viendo:0,pendiente:1,visto:2}[a.status]-({viendo:0,pendiente:1,visto:2}[b.status]))||(b.updated||0)-(a.updated||0));
   const rec=SC.list?schedPick(SC.list).filter(s=>!s.mine).sort((a,b)=>b.score-a.score):[], seen=new Set(), recU=[];
@@ -1439,11 +1449,6 @@ async function loadNews(force){
   if(newsBusy)return;newsBusy=true;
   try{
     const T=newsTargets().filter(t=>t.id>0||t.id<0).slice(0,80);
-    // ids de MyAnimeList
-    const need=T.filter(t=>t.id>0&&MALID[t.id]==null).map(t=>t.id);
-    for(const t of T){if(t.id<0)MALID[t.id]=-t.id;else{const fr=FC.r[t.id];const r=fr?.chain?.find(x=>x.id===t.id);if(r?.idMal)MALID[t.id]=r.idMal}}
-    const still=need.filter(i=>MALID[i]==null);
-    for(let i=0;i<still.length;i+=50){try{const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){id idMal}}}`,{ids:still.slice(i,i+50)},1);d.Page.media.forEach(m=>MALID[m.id]=m.idMal||0)}catch(_){break}}
     // avisos de AniList (anuncios y estrenos de nuevas temporadas)
     const mineIds=[...new Set(Object.values(db).filter(e=>e.status&&e.id>0).flatMap(e=>(e.chain||[e.id]).filter(i=>i>0)))];
     if(force||Date.now()-(NEWS.annT||0)>12*3600e3){
@@ -1456,26 +1461,23 @@ async function loadNews(force){
               if(!NEWS.ann[k])NEWS.ann[k]={k,aid:root,anime:e.title,cover:e.cover,kind:n.status==='NOT_YET_RELEASED'?'ann':'air',title:n.title?.english||n.title?.romaji||'',when,first:Date.now()}}}}
         if(i+50<mineIds.length)await wait(700)}NEWS.annT=Date.now()}catch(_){}
     }
-    // noticias de MyAnimeList: primero las más antiguas en caché
-    const order=T.filter(t=>MALID[t.id]).sort((a,b)=>(NEWS.per[a.id]?.t||0)-(NEWS.per[b.id]?.t||0));
-    let n=0;
-    for(const t of order){
-      const c=NEWS.per[t.id];if(c&&!force&&Date.now()-c.t<12*3600e3)continue;if(n++>=20)break;
-      try{const j=await jikan(`/anime/${MALID[t.id]}/news`);const cut=Date.now()-240*864e5;
-        NEWS.per[t.id]={t:Date.now(),rec:t.rec,anime:t.title,cover:t.cover,items:(j.data||[]).filter(x=>new Date(x.date)>cut).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5)
-          .map(x=>({url:x.url,title:x.title,date:x.date,img:x.images?.jpg?.image_url||'',ex:(x.excerpt||'').slice(0,220)}))};
-        saveNEWS(); if(CT==='news')drawCal();
-      }catch(_){NEWS.per[t.id]={t:Date.now()-11*3600e3,items:c?.items||[],anime:t.title,cover:t.cover,rec:t.rec}}
+    // noticias recientes (Anime News Network, MyAnimeList, Ramen Para Dos) guardadas por tu servidor
+    if(force||!NEWS.feed||Date.now()-(NEWS.feedT||0)>20*60e3){
+      try{const r=await fetch(SB+'/functions/v1/news',{headers:{apikey:SBK}});const j=await r.json();
+        NEWS.feed=(j.items||[]).map(x=>({url:x.url,src:x.src,lang:x.lang,title:x.title,date:x.date,img:x.img,tx:norm(x.title+' '+x.descr+' '+(x.cats||[]).join(' '))}));NEWS.feedT=Date.now()}catch(_){}
     }
-    // purgar animes que ya no están en tus listas ni recomendados
-    const keep=new Set(T.map(t=>String(t.id)));for(const k in NEWS.per)if(!keep.has(k))delete NEWS.per[k];
-    for(const k in NEWS.ann)if(!db[NEWS.ann[k].aid])delete NEWS.ann[k];
+    // nombres alternativos de cada anime para reconocerlos en las noticias
+    const needS=T.filter(t=>t.id>0&&!SYN[t.id]).map(t=>t.id);
+    for(let i=0;i<needS.length;i+=50){try{const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){id synonyms title{romaji english native}}}}`,{ids:needS.slice(i,i+50)},1);
+      d.Page.media.forEach(m=>SYN[m.id]=[m.title?.english,m.title?.romaji,...(m.synonyms||[]).filter(s=>/^[\x00-\u024f\s\W]+$/.test(s))].filter(Boolean).slice(0,8))}catch(_){break}}
+    try{localStorage.setItem('kanso.syn',JSON.stringify(SYN))}catch(_){}
+    NEWS.tg=T.map(t=>({id:t.id,title:t.title,cover:t.cover,rec:t.rec}));
     saveNEWS();
   }finally{newsBusy=false;drawCal();newsDotUpd()}
 }
 function newsList(){
   const L=[];
-  for(const [aid,c] of Object.entries(NEWS.per))for(const x of c.items||[])L.push({...x,aid:+aid,anime:db[aid]?.title||c.anime,cover:db[aid]?.cover||c.cover,rec:!db[aid],ts:new Date(x.date).getTime()});
+  L.push(...matchNews());
   for(const a of Object.values(NEWS.ann))L.push({aid:a.aid,anime:a.anime,cover:a.cover,kind:a.kind,title:a.kind==='ann'?`Anunciada nueva temporada: ${a.title}${a.when?' · '+fmtWhen(a.when):''}`:`Ya se emite la nueva temporada: ${a.title}`,ts:a.first,own:true});
   return L.sort((a,b)=>b.ts-a.ts);
 }
@@ -1484,7 +1486,7 @@ function newsDotUpd(){const n=newsList().filter(x=>x.ts>(NEWS.seen||0)&&!x.rec).
 let NTR={};try{NTR=JSON.parse(localStorage.getItem('kanso.ntr')||'{}')}catch(e){}
 let ntrBusy=false;
 async function trNews(list){if(ntrBusy)return;ntrBusy=true;let ch=0;
-  try{for(const x of list){if(x.own||NTR[x.url])continue;if(ch>=15)break;try{const es=await gtx(x.title);if(es){NTR[x.url]=es;ch++}}catch(_){break}}}finally{ntrBusy=false}
+  try{for(const x of list){if(x.own||x.lang==='es'||NTR[x.url])continue;if(ch>=15)break;try{const es=await gtx(x.title);if(es){NTR[x.url]=es;ch++}}catch(_){break}}}finally{ntrBusy=false}
   if(ch){const k=Object.keys(NTR);if(k.length>400)k.slice(0,k.length-400).forEach(u=>delete NTR[u]);try{localStorage.setItem('kanso.ntr',JSON.stringify(NTR))}catch(_){};if(CT==='news')drawCal()}}
 function newsHTML(){
   let L=newsList();const nAll=L.length;
@@ -1493,10 +1495,10 @@ function newsHTML(){
   const head=`<div class="chips" style="padding:0 16px 10px">${[['all','Todas'],['mine','Mis animes'],['rec','Te pueden interesar']].map(([k,l])=>`<button class="chip ${k===NF?'on':''}" data-nf="${k}">${l}</button>`).join('')}</div>`;
   if(!nAll)return head+`<div class="empty">${EMPTY_SVG}<p>${newsBusy?'Buscando noticias de tus animes…':'Todavía no hay noticias de tus animes.<br>Aparecerán aquí cuando se anuncie algo de lo que tienes en tus listas.'}</p></div>`;
   const items=L.slice(0,80).map(x=>{const t=x.own?x.title:(NTR[x.url]||x.title);EXTRA[x.aid]=EXTRA[x.aid]||{id:x.aid,title:{english:x.anime},coverImage:{large:x.cover}};
-    const inner=`<img src="${esc(x.img||x.cover||'')}" alt="" loading="lazy"><div class="tx"><span class="an" data-nan="${esc(x.aid)}">${esc(x.anime)}</span><br>${x.own?`<span class="kd ${x.kind==='air'?'air':''}">${x.kind==='air'?'Estreno':'Anuncio'}</span>`:''}<b>${esc(t)}</b><small>${esc(agoS(x.ts))}${x.own?' · Kansō (AniList)':' · MyAnimeList'+(NTR[x.url]?' · titular traducido':'')}</small></div>`;
+    const inner=`<img src="${esc(x.img||x.cover||'')}" alt="" loading="lazy"><div class="tx"><span class="an" data-nan="${esc(x.aid)}">${esc(x.anime)}</span><br>${x.own?`<span class="kd ${x.kind==='air'?'air':''}">${x.kind==='air'?'Estreno':'Anuncio'}</span>`:''}<b>${esc(t)}</b><small>${esc(agoS(x.ts))}${x.own?' · Kansō (AniList)':' · '+esc(x.src||'')+(NTR[x.url]?' · titular traducido':'')}</small></div>`;
     return x.own?`<div class="nw ${x.ts>seen?'unread':''}" data-nan="${esc(x.aid)}" role="button" tabindex="0">${inner}</div>`:`<a class="nw ${x.ts>seen&&!x.rec?'unread':''}" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}</a>`}).join('');
   setTimeout(()=>trNews(L.slice(0,40)),50);
-  return head+items+`<p class="calnote">Noticias de MyAnimeList (en inglés, con el titular traducido) y avisos de nuevas temporadas sacados de AniList. Se actualizan cada pocas horas.</p>`;
+  return head+items+`<p class="calnote">Noticias del último mes de Anime News Network, MyAnimeList y Ramen Para Dos que hablan de tus animes (los titulares en inglés, traducidos), y avisos de nuevas temporadas sacados de AniList. Se actualizan cada hora.</p>`;
 }
 const QS=`query($from:Int,$to:Int,$page:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){airingAt episode media{id isAdult format popularity averageScore bannerImage title{romaji english} coverImage{large color} startDate{year month day} genres episodes}}}}`;
 const dayStart=(off=0)=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()+off).getTime()};
