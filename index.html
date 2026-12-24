@@ -526,10 +526,12 @@ const Q_ROOT=`query($id:Int){Media(id:$id){id title{romaji english native} banne
 const info=n=>({id:n.id,idMal:n.idMal||0,dur:n.duration||0,title:n.title?.english||n.title?.romaji||'',romaji:n.title?.romaji||'',cover:n.coverImage?.large||'',year:n.startDate?.year||n.seasonYear||'',
   d:[n.startDate?.year||9999,n.startDate?.month||13,n.startDate?.day||32],format:n.format||'',episodes:n.episodes||0,
   aired:n.nextAiringEpisode?n.nextAiringEpisode.episode-1:0,airing:n.status==='RELEASING'||n.status==='NOT_YET_RELEASED',upcoming:n.status==='NOT_YET_RELEASED',
-  links:(n.relations?.edges||[]).filter(e=>LINK.has(e.relationType)&&e.node?.type==='ANIME').map(e=>e.node.id)});
+  links:(n.relations?.edges||[]).filter(e=>LINK.has(e.relationType)&&e.node?.type==='ANIME').map(e=>e.node.id),
+  sides:(n.relations?.edges||[]).filter(e=>XREL.has(e.relationType)&&e.node?.type==='ANIME').map(e=>e.node.id)});
+const XREL=new Set(['SIDE_STORY','OTHER','SPIN_OFF']), XFMT=new Set(['SPECIAL','OVA','ONA','TV_SHORT','MOVIE']);
 async function resolveFr(id){
   const c=FC.m[id]&&FC.r[FC.m[id]];
-  if(c&&c.v===2&&Date.now()-c.t<(c.chain.some(s=>s.airing)?864e5:30*864e5)) return c;
+  if(c&&c.v===3&&Date.now()-c.t<(c.chain.some(s=>s.airing)?864e5:30*864e5)) return c;
   try{
     const known={}, comp=[], seen=new Set([id]), q=[id]; let calls=0;
     while(q.length&&comp.length<30){
@@ -541,8 +543,11 @@ async function resolveFr(id){
       for(const l of k.links) if(!seen.has(l)){seen.add(l);q.push(l)}
     }
     comp.sort((a,b)=>a.d[0]-b.d[0]||a.d[1]-b.d[1]||a.d[2]-b.d[2]||a.id-b.id);
-    const root=(comp.find(s=>SER.has(s.format))||comp[0]).id;
-    const fr={v:2,t:Date.now(),root,chain:comp.map(({links,d,...s})=>s)};
+    const root=(comp.find(s=>SER.has(s.format))||comp[0]).id, inC=new Set(comp.map(s=>s.id));
+    const xid=[...new Set(comp.flatMap(s=>s.sides||[]))].filter(i=>!inC.has(i)).slice(0,10);
+    let more=0; for(const i of xid) if(!known[i]&&more++<4){try{const M=(await gql(Q_FR,{id:i})).Media;known[M.id]=info(M)}catch(_){}}
+    const extras=xid.map(i=>known[i]).filter(k=>k&&XFMT.has(k.format)&&(k.episodes||k.aired||1)<=26).sort((a,b)=>a.d[0]-b.d[0]||a.d[1]-b.d[1]||a.d[2]-b.d[2]||a.id-b.id).map(({links,sides,d,...s})=>s);
+    const fr={v:3,t:Date.now(),root,chain:comp.map(({links,sides,d,...s})=>s),extras};
     if(FC.r[root]) for(const s of FC.r[root].chain) if(FC.m[s.id]===root) delete FC.m[s.id];
     FC.r[root]=fr; comp.forEach(s=>FC.m[s.id]=root); saveFC(); return fr;
   }catch(err){ if(c) return c; throw err; }
@@ -565,7 +570,7 @@ async function resolveFrJ(id){
     }
     comp.sort((a,b)=>a.d[0]-b.d[0]||a.d[1]-b.d[1]||a.d[2]-b.d[2]||b.id-a.id);
     const root=(comp.find(s=>SER.has(s.format))||comp[0]).id;
-    const fr={v:2,t:Date.now(),root,chain:comp.map(({links,d,...s})=>s)};
+    const fr={v:3,t:Date.now(),root,chain:comp.map(({links,d,...s})=>s),extras:[]};
     FC.r[root]=fr; comp.forEach(s=>FC.m[s.id]=root); saveFC();
     if(full[root])fr._R=toR(full[root],root);
     return fr;
@@ -1225,7 +1230,7 @@ function sheetHTML(){
   const root=fr?fr.chain.find(x=>x.id===fr.root)||ch[0]:null;
   const e=fr?db[fr.root]||{}:entryOf(cur.id)||{};
   const title=root?.title||t.title, cover=R?.coverImage?.large||root?.cover||t.cover;
-  const live=ch.filter(x=>!x.upcoming), totEp=live.reduce((s,x)=>s+(x.episodes||0),0), seenEp=epSum(e);
+  const live=ch.filter(x=>!x.upcoming), totEp=live.reduce((s,x)=>s+(x.episodes||0),0), seenEp=e.seasons?live.reduce((s,x)=>s+(e.seasons[x.id]?.ep||0),0):epSum(e);
   const yrs=ch.length?[...new Set([ch[0].year,ch[ch.length-1].year])].filter(Boolean).join('–'):t.year;
   const studio=R?.studios?.nodes?.[0]?.name;
   const meta=[yrs,ch.length>1?ch.length+' temporadas':FMT[root?.format||t.format],totEp?totEp+' ep.':'',studio,R?.averageScore?(R._mal?'MAL '+String(R.averageScore).replace('.',','):'AniList '+R.averageScore+'%'):''].filter(Boolean).join(' · ');
@@ -1233,7 +1238,7 @@ function sheetHTML(){
   const genres=R?.genres||e.genres||t.genres||[];
   let body;
   if(!fr) body=`<p class="msg">Cargando temporadas…</p>`;
-  else if(tab==='sea') body=ch.map(x=>seasonHTML(x,e,root)).join('')+imfixHTML(fr)+`<p class="note" style="padding:0 16px">Las temporadas se agrupan siguiendo las precuelas y secuelas de AniList.</p>`;
+  else if(tab==='sea') body=ch.map(x=>seasonHTML(x,e,root)).join('')+((fr.extras||[]).filter(x=>!x.upcoming).length?`<div class="rowh"><h2>Especiales y extras<small>Episodios aparte de las temporadas</small></h2></div>`+fr.extras.filter(x=>!x.upcoming).map(x=>seasonHTML(x,e,root)).join(''):'')+imfixHTML(fr)+`<p class="note" style="padding:0 16px">Las temporadas se agrupan siguiendo las precuelas y secuelas de AniList.</p>`;
   else{
     const next=live.find(x=>(e.seasons?.[x.id]?.ep||0)<(x.episodes||x.aired||1e9));
     const allDone=live.length&&live.every(x=>x.episodes&&(e.seasons?.[x.id]?.ep||0)>=x.episodes);
@@ -1288,6 +1293,7 @@ function commit(e){
   save(); rerender();
   try{actDiff(JSON.parse(cur?.prev||'{}'),e)}catch(_){}
 }
+const findX=id=>cur.fr.chain.find(s=>s.id==id)||(cur.fr.extras||[]).find(s=>s.id==id);
 const fillAll=e=>{for(const x of cur.fr.chain) if(x.episodes&&!x.upcoming) e.seasons[x.id]={...(e.seasons[x.id]||{}),ep:x.episodes}};
 const startWatching=e=>{if(!e.status)e.status='viendo'};
 $('#bd').addEventListener('click',closeSheet);
@@ -1317,11 +1323,11 @@ $('#pn').addEventListener('click',ev=>{
   if(b=T.closest('[data-st]')){const e=ent(),k=b.dataset.st,nx=e.status===k?'':k;e.status=nx;if(nx==='visto'){e.date=e.date||today();fillAll(e)}return commit(e)}
   if(T.closest('[data-fav]')){const e=ent();e.fav=!e.fav;return commit(e)}
   if(T.closest('[data-fin]')){const e=ent();e.status='visto';e.date=e.date||today();return commit(e)}
-  if(b=T.closest('[data-sp]')){const e=ent(),id=b.dataset.sp,d=+b.dataset.d,x=cur.fr.chain.find(s=>s.id==id),s=e.seasons[id]||{};
+  if(b=T.closest('[data-sp]')){const e=ent(),id=b.dataset.sp,d=+b.dataset.d,x=findX(id),s=e.seasons[id]||{};
     let ep=Math.max(0,(s.ep||0)+d); if(x?.episodes)ep=Math.min(ep,x.episodes); e.seasons[id]={...s,ep}; if(d>0)startWatching(e); return commit(e)}
-  if(b=T.closest('[data-mv]')){const e=ent(),id=b.dataset.mv,x=cur.fr.chain.find(s=>s.id==id),s=e.seasons[id]||{};
+  if(b=T.closest('[data-mv]')){const e=ent(),id=b.dataset.mv,x=findX(id),s=e.seasons[id]||{};
     e.seasons[id]={...s,ep:s.ep?0:(x?.episodes||1)}; if(!s.ep)startWatching(e); return commit(e)}
-  if(b=T.closest('[data-sfull]')){const e=ent(),id=b.dataset.sfull,x=cur.fr.chain.find(s=>s.id==id);e.seasons[id]={...(e.seasons[id]||{}),ep:x.episodes};startWatching(e);return commit(e)}
+  if(b=T.closest('[data-sfull]')){const e=ent(),id=b.dataset.sfull,x=findX(id);e.seasons[id]={...(e.seasons[id]||{}),ep:x.episodes};startWatching(e);return commit(e)}
   if(b=T.closest('[data-epmore]')){const k=b.dataset.epmore;epLim[k]=(epLim[k]||30)+50;rerender();return}
   if(b=T.closest('[data-pp]')){const e=ent(),id=b.dataset.pp,A=+b.dataset.a,Bb=+b.dataset.b,d=+b.dataset.d,s=e.seasons[id]||{};let ep=s.ep||0;
     if(d>0)ep=Math.min(Bb,Math.max(ep,A-1)+1);else if(d<0){if(ep>=A)ep=Math.max(A-1,Math.min(ep,Bb)-1)}else ep=Math.max(ep,Bb);
